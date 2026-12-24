@@ -1,5 +1,5 @@
 // Static site generator. Zero dependencies: `node build.mjs` writes ./dist
-// Pages: /, /archive/, /welcome/, /about/, /privacy/, /404.html, sitemap.xml, robots.txt, _headers
+// Pages: /, /archive/, /welcome/, /about/, /privacy/, /404.html, sitemap.xml, robots.txt, llms.txt, _headers
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, renameSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, sep } from 'node:path';
@@ -23,7 +23,7 @@ const logoSvg = readFileSync(`docs/logo-options/option-${C.LOGO_OPTION}.svg`, 'u
 const NAV = [['/', 'Home'], ['/archive/', 'Archive'], ['/about/', 'About']];
 const FOOT = [['/', 'Home'], ['/archive/', 'Archive'], ['/about/', 'About'], ['/privacy/', 'Privacy']];
 
-function layout({ path, title, description, body, noindex = false, hero }) {
+function layout({ path, title, description, body, noindex = false, hero, jsonLd = null }) {
   const full = title === C.SITE_NAME ? title : `${title} · ${C.SITE_NAME}`;
   const canon = C.SITE_URL + path;
   return `<!doctype html>
@@ -51,7 +51,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="can
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">${jsonLd ? `\n<script type="application/ld+json">${jsonLdText(jsonLd)}</script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -139,6 +139,58 @@ function signup(idSuffix = '') {
 </div></section>`;
 }
 
+// ── Structured data (JSON-LD) for search and answer engines ─────────────
+// Only facts already published on the site are used. JSON is serialised with '<' escaped so nothing can close the script tag.
+const jsonLdText = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+const ORG_ID = `${C.SITE_URL}/#organization`;
+const PERSON_ID = `${C.SITE_URL}/about/#tim-norris`;
+const byIssue = builds.slice().sort((x, y) => x.issue - y.issue); // oldest first
+const orgLd = {
+  '@type': 'Organization', '@id': ORG_ID, name: C.SITE_NAME, url: `${C.SITE_URL}/`,
+  description: 'A weekly newsletter by Tim Norris: a different sports app built with AI every week, with honest build notes.',
+  founder: { '@id': PERSON_ID },
+};
+const personLd = {
+  '@type': 'Person', '@id': PERSON_ID, name: 'Tim Norris', url: `${C.SITE_URL}/about/`,
+  description: 'A developer from Northern Ireland who spent years building software, some of it in the elite sport industry, and now builds with AI.',
+  homeLocation: { '@type': 'Place', name: 'Northern Ireland' },
+  sameAs: ['https://nozza.co/'],
+};
+const appLd = (b) => ({
+  '@type': 'WebApplication', '@id': `${b.url}/#app`, name: b.title, url: b.url, description: b.description,
+  applicationCategory: 'SportsApplication', ...(b.sport ? { genre: b.sport } : {}),
+  datePublished: b.date, isAccessibleForFree: true, codeRepository: b.repo,
+  author: { '@id': PERSON_ID }, publisher: { '@id': ORG_ID },
+});
+// FAQ: one source for the visible questions and the FAQPage JSON-LD, so the two always match.
+// a = plain-text answer (used in JSON-LD); html = same answer with links (used on the page).
+const toolList = (link) => byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(host(b.url)) : host(b.url)})`).join(' and ');
+const FAQ = [
+  { q: 'What is Sport Builds?',
+    a: 'Sport Builds is a free weekly newsletter by Tim Norris. Each week I build a different sports app or tool with AI, put it online, publish the source code and write up how it went, including the parts that went wrong.' },
+  { q: 'Which sports tools has Sport Builds made so far?',
+    a: `So far there ${builds.length === 1 ? 'is' : 'are'} ${builds.length} ${builds.length === 1 ? 'tool' : 'tools'}: ${toolList(false)}.`,
+    html: `So far there ${builds.length === 1 ? 'is' : 'are'} ${builds.length} ${builds.length === 1 ? 'tool' : 'tools'}: ${toolList(true)}.` },
+  { q: 'Who is behind Sport Builds?',
+    a: 'Tim Norris, a developer from Northern Ireland. I spent years building software, some of it in the elite sport industry, and now build with AI. Sport Builds is where I put that to the test in public.' },
+  { q: 'Is Sport Builds free?',
+    a: 'Yes. The newsletter is free, and every tool is free to use and has open source code on GitHub.' },
+  { q: 'How do I suggest a sports tool to build?',
+    a: `Subscribe, then reply to any newsletter email with your idea${C.CONTACT_EMAIL ? `, or email ${C.CONTACT_EMAIL}` : ''}.` },
+];
+const faqLd = { '@type': 'FAQPage', '@id': `${C.SITE_URL}/#faq`, mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+const faqHtml = `<section class="section" aria-labelledby="faq"><div class="wrap">
+<div class="section-head"><div><p class="eyebrow">Quick answers</p><h2 id="faq">Frequently asked questions</h2></div></div>
+<dl class="faq">${FAQ.map((f) => `<dt>${esc(f.q)}</dt><dd>${f.html ?? esc(f.a)}</dd>`).join('')}</dl>
+</div></section>`;
+
+// Compact newsletter call to action for pages that do not carry the form itself.
+const subscribeCta = (id) => `<section class="card cta-card" aria-labelledby="${id}">
+  <div><p class="eyebrow">Free, weekly</p><h2 id="${id}">Get the weekly build</h2>
+  <p>One email a week: the new tool, how it was built, and what went wrong along the way. Want to see something built? Reply to any issue with your idea.</p></div>
+  <a class="btn primary" href="/#subscribe">Get the weekly build <span aria-hidden="true">&rarr;</span></a>
+</section>`;
+
 const pages = {};
 const sitemap = [];
 
@@ -172,7 +224,17 @@ ${buildCard(latest, { featured: true, heading: 'h3' })}
   <li><strong>Honest notes</strong><span>Every issue says what broke and how it was fixed, not just the shiny result.</span></li>
 </ol>${older.length ? '' : `<p class="more muted">More builds are on the way, one a week. <a href="/archive/">See the archive</a>.</p>`}</div></section>
 ${older.length ? `<section class="section" aria-labelledby="recent"><div class="wrap"><div class="section-head"><div><p class="eyebrow">Archive</p><h2 id="recent">Recent builds</h2></div></div><ul class="archive">${older.slice(0, 3).map((b) => `<li>${buildCard(b)}</li>`).join('')}</ul><p class="more"><a href="/archive/">See the full archive &rarr;</a></p></div></section>` : ''}
+${faqHtml}
 ${signup()}`,
+  jsonLd: { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebSite', '@id': `${C.SITE_URL}/#website`, url: `${C.SITE_URL}/`, name: C.SITE_NAME, description: C.TAGLINE, inLanguage: 'en-GB',
+      publisher: { '@id': ORG_ID } },
+    orgLd,
+    { ...personLd },
+    { '@type': 'ItemList', '@id': `${C.SITE_URL}/#builds`, name: 'Sport Builds tools', numberOfItems: builds.length, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+      itemListElement: byIssue.map((b, i) => ({ '@type': 'ListItem', position: i + 1, item: appLd(b) })) },
+    faqLd,
+  ] },
 });
 sitemap.push('/');
 
@@ -182,29 +244,37 @@ pages['/archive/'] = layout({
   description: 'Every Sport Builds tool so far, newest first, each with a live demo and open source code.',
   hero: hero('Archive', 'Every build so far', `${builds.length} ${builds.length === 1 ? 'tool' : 'tools'}, newest first. Each lives on its own address and has open source code.`, '', true),
   body: `<div class="wrap stack"><ul class="archive${builds.length === 1 ? ' single' : ''}">${builds.map((b, i) => `<li>${buildCard(b, { featured: builds.length === 1 && i === 0, heading: 'h2' })}</li>`).join('')}</ul>
-<p class="muted small">Want to see something built? Subscribe and reply to any issue with your idea.</p></div>`,
+${subscribeCta('archive-subscribe')}</div>`,
 });
 sitemap.push('/archive/');
 
 // ── Welcome (noindex) ───────────────────────────────────────────────────
-const first = builds.find((b) => b.issue === C.WELCOME_ISSUE) ?? builds[builds.length - 1];
+// Shown after a reader confirms their subscription. Lists every live tool (oldest first) and sets expectations for the weekly builds.
 pages['/welcome/'] = layout({
   path: '/welcome/', title: 'Welcome', noindex: true,
   description: 'You\u2019re confirmed. Welcome to Sport Builds.',
-  hero: hero('Welcome', 'You\u2019re confirmed.', 'Welcome to Sport Builds.', '', true),
-  body: `<div class="wrap stack"><section class="card prose center" aria-labelledby="w-h">
-  <div class="big-check" aria-hidden="true">&#10003;</div>
-  <h2 id="w-h">Your first build</h2>
-  <h3>${esc(first.title)}</h3>
-  <p>${esc(first.description)}</p>
-  <p class="links centered"><a class="btn primary" href="${esc(first.url)}" target="_blank" rel="noopener">Open the ${esc(first.title)} <span aria-hidden="true">&rarr;</span><span class="sr-only"> (opens in a new tab)</span></a></p>
-  ${first.fallbackUrl ? `<p class="mirror">Also at <a href="${esc(first.fallbackUrl)}" rel="noopener">${esc(host(first.fallbackUrl))}</a>.</p>` : ''}
+  hero: hero('Welcome', 'You\u2019re confirmed.', 'Welcome to Sport Builds. You\u2019re on the list for the weekly build.', '', true),
+  body: `<div class="wrap stack"><section class="card prose" aria-labelledby="w-h">
+  <p class="center"><span class="big-check" aria-hidden="true">&#10003;</span></p>
+  <h2 id="w-h">Start with the tools so far</h2>
+  <p>${builds.length === 1 ? 'One tool is' : `${builds.length} tools are`} live so far. Each one is free to use, runs in your browser and has open source code.</p>
+  <ul class="welcome-tools">${byIssue.map((b) => `<li><h3><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a> <span class="badge">Issue ${b.issue}</span></h3>
+    <p>${esc(b.description)}</p>
+    <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open ${esc(b.title)} <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a></p>
+    ${b.fallbackUrl ? `<p class="mirror">Also at <a href="${esc(b.fallbackUrl)}" rel="noopener">${esc(host(b.fallbackUrl))}</a>.</p>` : ''}</li>`).join('\n  ')}</ul>
+</section>
+<section class="card prose" aria-labelledby="w-next"><h2 id="w-next">What to expect</h2>
+  <ul>
+    <li>Each week I build a different small sports tool with AI and put it online at its own address.</li>
+    <li>Each issue brings you the new tool, the prompts I used, what broke and how I fixed it.</li>
+    <li>Every build so far, newest first, is in <a href="/archive/">the archive</a>.</li>
+  </ul>
 </section>
 <section class="card prose center" aria-labelledby="w2"><h2 id="w2">What should I build next?</h2>
   <p>Reply to the newsletter email and tell me what I should build next: the sports tool you wish existed.</p>
   <p class="muted small">Can&rsquo;t find the email? Check your spam or promotions folder.</p>
 </section>
-<p class="center"><a href="/archive/">Browse the archive</a></p></div>`,
+<p class="center"><a href="/archive/">Browse the archive</a> &middot; <a href="/about/">About Sport Builds</a></p></div>`,
 });
 
 // ── About ───────────────────────────────────────────────────────────────
@@ -227,8 +297,14 @@ pages['/about/'] = layout({
   </ul>
   <h2>Get in touch</h2>
   <p>Idea for a build, or spotted a bug? Reply to any newsletter email${C.CONTACT_EMAIL ? `, or email ${contact}.` : '.'}</p>${C.CONTACT_EMAIL ? '' : `\n  <p>Other contact:</p>\n  <p>${contact}</p>`}
-  <p><a class="btn primary" href="/#subscribe">Get the weekly build</a></p>
-</section></div>`,
+</section>
+${subscribeCta('about-subscribe')}</div>`,
+  jsonLd: { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'ProfilePage', '@id': `${C.SITE_URL}/about/#profile`, url: `${C.SITE_URL}/about/`, name: 'About Sport Builds', inLanguage: 'en-GB',
+      isPartOf: { '@id': `${C.SITE_URL}/#website` }, mainEntity: { '@id': PERSON_ID }, about: { '@id': ORG_ID } },
+    personLd,
+    orgLd,
+  ] },
 });
 sitemap.push('/about/');
 
@@ -304,8 +380,35 @@ for (const [path, html] of Object.entries(pages)) {
   writeFileSync(join(dir, 'index.html'), html);
 }
 writeFileSync(join(OUT, '404.html'), p404);
-const lastmod = latest.date;
-writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((p) => `  <url><loc>${C.SITE_URL}${p}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+// lastmod per page: the date that page's content last changed (update the entry when you change a page).
+const PAGE_UPDATED = { '/': '2026-12-24', '/archive/': '2026-12-24', '/about/': '2026-12-24', '/privacy/': '2026-10-26' };
+// Pages that list the builds also move forward when a newer issue is added.
+const LISTS_BUILDS = new Set(['/', '/archive/']);
+const lastmodFor = (p) => [PAGE_UPDATED[p] ?? '2026-10-26', ...(LISTS_BUILDS.has(p) ? [latest.date] : [])].sort().at(-1);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((p) => `  <url><loc>${C.SITE_URL}${p}</loc><lastmod>${lastmodFor(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+// llms.txt: a short plain-text summary for AI assistants and answer engines (https://llmstxt.org), generated from data/builds.json.
+writeFileSync(join(OUT, 'llms.txt'), `# Sport Builds
+
+> ${C.TAGLINE} Sport Builds is a free weekly newsletter by Tim Norris, a developer from Northern Ireland. Each week he builds a different small sports app or tool with AI, puts it online at its own address, publishes the source code, and writes up honestly how it went: the prompts, what broke and what was fixed.
+
+Sport Builds is written for people who play or follow sport and for people curious about building software with AI. Every tool is free to use and open source.
+
+## Sports tools so far
+
+${byIssue.map((b) => `- [Issue ${b.issue}: ${b.title}](${b.url})${b.sport ? ` (${b.sport})` : ''}: ${b.description} Source code: ${b.repo}`).join('\n')}
+
+## Key pages
+
+- [Home](${C.SITE_URL}/): the latest build, how Sport Builds works, frequently asked questions and the newsletter signup.
+- [Archive](${C.SITE_URL}/archive/): every build so far, newest first, each with a live demo and source code.
+- [About](${C.SITE_URL}/about/): what Sport Builds is, who is behind it (Tim Norris) and how the builds work.
+- [Privacy](${C.SITE_URL}/privacy/): what the website, the newsletter signup and the tools do with data.
+- [Newsletter signup](${C.SITE_URL}/#subscribe): free weekly email with the new tool and honest build notes.
+
+## Contact
+
+${C.CONTACT_EMAIL ? `- Email: ${C.CONTACT_EMAIL}\n` : ''}- Tim Norris's other projects: https://nozza.co/
+`);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.SITE_URL}/sitemap.xml\n`);
 // ── Fingerprint every file under /assets (fonts, images, logo/favicon, CSS, JS) ─────────────────────
 // Each file is renamed name.<10-hex content hash>.ext and every reference in the HTML and CSS is rewritten, so a redeploy
@@ -336,5 +439,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

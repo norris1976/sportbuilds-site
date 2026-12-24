@@ -3,7 +3,7 @@
 The website for **Sport Builds**, Tim Norris's weekly newsletter where a different sports app is built with AI each week.
 Static, no runtime dependencies, no analytics, no cookies. Built to be hosted on **Cloudflare Pages**.
 
-Pages: Home (`/`), Archive (`/archive/`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy (placeholder), 404.
+Pages: Home (`/`), Archive (`/archive/`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt` and `llms.txt` (a plain-text summary for AI assistants and answer engines, built from `data/builds.json`).
 Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`); this site only links to them.
 
 ## How it works
@@ -12,7 +12,7 @@ Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`)
 
 ```bash
 npm run build     # writes dist/
-npm test          # 17 tests: data validation, design tokens (WCAG AA), fonts/CSP, add-a-week, Kit wiring, noindex, forbidden-content guard
+npm test          # 21 tests: data validation, design tokens (WCAG AA), fonts/CSP, add-a-week, Kit wiring, noindex, forbidden-content guard, llms.txt, JSON-LD/FAQ
 npm run serve     # http://localhost:5174 (mimics Cloudflare Pages: /about/ -> about/index.html, custom 404)
 ```
 
@@ -23,7 +23,7 @@ HTTP 500, validation, JavaScript off) with every request to Kit intercepted, so 
 
 ## Add a week (one entry)
 
-Add one object to `data/builds.json` and push. The archive, the home page ("This week's build" and "Recent builds") and the sitemap update on the next build.
+Add one object to `data/builds.json` and push. The archive, the home page ("This week's build", "Recent builds" and the FAQ), `/welcome/`, `llms.txt`, the JSON-LD `ItemList` and the sitemap update on the next build.
 
 ```json
 {
@@ -39,7 +39,7 @@ Add one object to `data/builds.json` and push. The archive, the home page ("This
 
 - `issue` is unique; the highest issue number is treated as the latest. Order in the file does not matter.
 - `url` is the canonical link (the tool's own subdomain). Optional `fallbackUrl` shows an "Also available at" line, handy while DNS or a certificate is still settling. Remove it once not needed (issue 1 no longer needs one; the planner's Vercel alias `saturday-5k-pace-planner.vercel.app` still works as an alternate).
-- `/welcome/` always shows issue `WELCOME_ISSUE` (set in `site.config.mjs`, currently 1) as "your first build".
+- `/welcome/` lists every live tool, oldest first, with links to each tool and its source code, plus what to expect from the weekly builds and a link to the archive. (`WELCOME_ISSUE` in `site.config.mjs` is no longer used.)
 
 ## Subscribe form (Kit)
 
@@ -60,7 +60,7 @@ Our own styled form: first name and email only, no checkbox, no Kit badge, no Ki
 
 Kit settings (done by the Editor): double opt-in on, confirmation email from hello@sportbuilds.co, after-confirm redirect to `https://sportbuilds.co/welcome/` (that URL only resolves once the domain is attached).
 
-Other placeholders still marked in the pages: About page bio and photo, full privacy policy (draft in `docs/DRAFT_COPY.md`, not live until Tim approves). Search the repo for `PLACEHOLDER` and `TODO(`.
+The About page bio and the privacy policy are finished (the privacy page went live on 26 Oct 2026; earlier draft in `docs/DRAFT_COPY.md`). The only remaining `PLACEHOLDER` text is the fallback shown if the Kit form is switched off (`KIT_FORM_ID = 'REPLACE_ME'`).
 
 ## Cache safety (fingerprinted assets)
 `build.mjs` renames every file under `/assets` (fonts, images, logo/favicon/touch icon, OG image, CSS, JS, licence) to `name.<10-hex content hash>.ext` and rewrites every reference in the HTML and CSS. `_headers` serves the hashed files (`/assets/:file`, `/assets/fonts/*`, `/assets/img/*`) as `public, max-age=31536000, immutable` (safe because every file there is hashed, and the build fails if one is not). The one exception is `public/assets/issue-1/`: email images with stable names (`planner-desktop` and `planner-phone`, each `.webp` and `.jpg`), referenced from sent newsletters, so they are not fingerprinted and are served with `public, max-age=3600`. Cloudflare Pages joins `Cache-Control` values from every matching rule, so the immutable rules deliberately do not match `/assets/issue-1/*` (there is no bare `/assets/*` rule). `node tools/make-issue-1-email-images.mjs` regenerates the four images from the live planner (example data only, asserts zero green pixels and under 200 KB) and the HTML, sitemap and robots.txt as `max-age=0, must-revalidate`. A redeploy therefore always shows fresh styling. Edit the sources in `public/` as before; never link `/assets/...` by hand.
@@ -105,3 +105,11 @@ A direct-upload project **cannot be switched to Git integration later**. If Git 
 ## Licence and credits
 
 Site code: MIT (see `LICENSE`). Fonts (self-hosted, SIL OFL 1.1, licences in `public/assets/fonts/LICENSE.txt`): Barlow Condensed, Inter, IBM Plex Mono. No third-party code. Colours and feel follow the Saturday 5K Pace Planner.
+
+## SEO and answer engines (AEO)
+
+- `llms.txt` is generated at the site root on every build from `data/builds.json` and `site.config.mjs`.
+- The home page carries JSON-LD (`WebSite`, `Organization`, `Person`, `ItemList` of every tool as a `WebApplication`, and `FAQPage`). The visible FAQ and the `FAQPage` data come from the same `FAQ` array in `build.mjs`.
+- `/about/` carries `ProfilePage` + `Person` (Tim Norris) JSON-LD, using only facts from the published bio.
+- JSON-LD is an `<script type="application/ld+json">` data block, which browsers do not execute, so the `script-src 'self'` CSP is unchanged.
+- `sitemap.xml` `lastmod` comes from `PAGE_UPDATED` in `build.mjs`; update that date when you change a page. `/` and `/archive/` also move forward to the latest issue date.
