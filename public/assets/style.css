@@ -191,3 +191,16 @@ input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; borde
   .build-body { padding:20px; }
   .links .btn { flex:1 1 100%; }
 }
+
+/* FAQ (home) and compact newsletter call to action (archive, about) */
+.faq { margin:0; max-width:46em; border-top:1px solid var(--line); }
+.faq dt { font-weight:700; font-size:19px; margin:20px 0 6px; }
+.faq dd { margin:0 0 20px; padding-bottom:20px; border-bottom:1px solid var(--line); color:var(--muted); }
+.cta-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px 28px; }
+.cta-card > div { flex:1 1 320px; }
+.cta-card h2 { font-size:30px; margin:4px 0 8px; }
+.cta-card p:not(.eyebrow) { margin:0; color:var(--muted); max-width:40em; }
+.welcome-tools { list-style:none; padding:0; margin:18px 0 0; display:grid; gap:18px; }
+.welcome-tools li { border:1px solid var(--line); border-radius:12px; padding:18px; }
+.welcome-tools h3 { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 8px; }
+.welcome-tools .links { padding-top:8px; }

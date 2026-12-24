@@ -202,7 +202,43 @@ t('built pages make no external references except outbound <a> links', () => {
     const html = r.read(p);
     assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+(src|href)="https?:\/\/(?!sportbuilds\.co)/, p + ' loads an external resource');
     assert.doesNotMatch(html, /\sstyle="/, p + ' has an inline style attribute (blocked by CSP)');
-    assert.doesNotMatch(html, /<script(?![^>]*src=)/, p + ' has an inline script');
+    assert.doesNotMatch(html, /<script(?![^>]*src=)(?![^>]*type="application\/ld\+json")/, p + ' has an inline script (only application/ld+json data blocks are allowed)');
   }
+});
+
+t('AEO: llms.txt is generated at the root, plain text, lists the site, its author and every live tool', () => {
+  const r = buildCopy(() => {}); const l = r.read('llms.txt');
+  assert.match(l, /^# Sport Builds\n/); assert.match(l, /Tim Norris/); assert.match(l, /Northern Ireland/);
+  for (const b of builds) { assert.ok(l.includes(`](${b.url})`), 'llms.txt links ' + b.url); assert.ok(l.includes(b.repo), 'llms.txt links ' + b.repo); }
+  for (const p of ['/archive/', '/about/', '/privacy/', '/#subscribe']) assert.ok(l.includes(`https://sportbuilds.co${p}`), 'llms.txt links ' + p);
+  assert.match(r.read('_headers'), /\n\/llms\.txt\n/);
+});
+
+t('AEO: JSON-LD parses on home (WebSite, Organization, ItemList, FAQPage) and about (ProfilePage, Person)', () => {
+  const r = buildCopy(() => {});
+  const ld = (p) => [...r.read(p).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const home = ld('index.html'); assert.equal(home.length, 1);
+  const types = home[0]['@graph'].map((n) => n['@type']);
+  for (const t of ['WebSite', 'Organization', 'ItemList', 'FAQPage']) assert.ok(types.includes(t), 'home JSON-LD has ' + t);
+  const list = home[0]['@graph'].find((n) => n['@type'] === 'ItemList');
+  assert.equal(list.numberOfItems, builds.length); assert.deepEqual(list.itemListElement.map((e) => e.item.url).sort(), builds.map((b) => b.url).sort());
+  // FAQ JSON-LD matches the visible FAQ text
+  const faq = home[0]['@graph'].find((n) => n['@type'] === 'FAQPage'); const html = r.read('index.html');
+  const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
+  for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
+  const about = ld('about/index.html'); assert.equal(about.length, 1);
+  const at = about[0]['@graph']; assert.ok(at.some((n) => n['@type'] === 'ProfilePage')); assert.ok(at.some((n) => n['@type'] === 'Person' && n.name === 'Tim Norris'));
+  for (const p of ['archive/index.html', 'privacy/index.html', 'welcome/index.html']) assert.equal(ld(p).length, 0, p + ' has no JSON-LD');
+});
+
+t('freshness: welcome lists every live tool and links the archive; archive and about link the signup; sitemap lastmod', () => {
+  const r = buildCopy(() => {}); const w = r.read('welcome/index.html');
+  for (const b of builds) assert.ok(w.includes(`href="${b.url}"`), 'welcome links ' + b.url);
+  assert.match(w, /href="\/archive\/"/); assert.doesNotMatch(w, /Your first build/); assert.match(w, /noindex/);
+  for (const p of ['archive/index.html', 'about/index.html']) assert.match(r.read(p), /class="btn primary" href="\/#subscribe"/, p + ' links /#subscribe');
+  assert.match(r.read('index.html'), /id="subscribe"/);
+  const sm = r.read('sitemap.xml');
+  for (const p of ['/', '/archive/', '/about/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-24</lastmod>`), p + ' lastmod');
+  assert.doesNotMatch(sm, /welcome|llms/);
 });
 console.log(`\n${passed} passed`);
