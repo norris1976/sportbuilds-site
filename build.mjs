@@ -1,5 +1,5 @@
 // Static site generator. Zero dependencies: `node build.mjs` writes ./dist
-// Pages: /, /archive/, /welcome/, /about/, /privacy/, /404.html, sitemap.xml, robots.txt, llms.txt, _headers
+// Pages: /, /archive/, /issues/<n>-<slug>/, /welcome/, /about/, /privacy/, /404.html, sitemap.xml, robots.txt, llms.txt, llms-full.txt, _headers
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, renameSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, sep } from 'node:path';
@@ -23,9 +23,14 @@ const logoSvg = readFileSync(`docs/logo-options/option-${C.LOGO_OPTION}.svg`, 'u
 const NAV = [['/', 'Home'], ['/archive/', 'Archive'], ['/about/', 'About']];
 const FOOT = [['/', 'Home'], ['/archive/', 'Archive'], ['/about/', 'About'], ['/privacy/', 'Privacy']];
 
-function layout({ path, title, description, body, noindex = false, hero, jsonLd = null }) {
+function layout({ path, title, description, body, noindex = false, hero, jsonLd = null, ogType = 'website', crumbs = null, published = null }) {
   const full = title === C.SITE_NAME ? title : `${title} · ${C.SITE_NAME}`;
   const canon = C.SITE_URL + path;
+  const crumbHtml = crumbs?.length ? `<nav class="crumbs" aria-label="Breadcrumb"><div class="wrap"><ol>
+${crumbs.map((c, i) => i === crumbs.length - 1
+    ? `  <li aria-current="page">${esc(c.name)}</li>`
+    : `  <li><a href="${esc(c.path)}">${esc(c.name)}</a></li>`).join('\n')}
+</ol></div></nav>\n` : '';
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -38,7 +43,7 @@ function layout({ path, title, description, body, noindex = false, hero, jsonLd 
 ${noindex ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonical" href="${esc(canon)}">`}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${esc(ogType)}">
 <meta property="og:site_name" content="${esc(C.SITE_NAME)}">
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
@@ -47,8 +52,11 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="can
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sport Builds: a different sports app, built with AI every week">
-<meta property="og:locale" content="en_GB">
+<meta property="og:locale" content="en_GB">${published ? `\n<meta property="article:published_time" content="${esc(published)}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(full)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(C.SITE_URL)}/assets/og.png">
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">${jsonLd ? `\n<script type="application/ld+json">${jsonLdText(jsonLd)}</script>` : ''}
@@ -64,7 +72,7 @@ ${NAV.map(([h, l]) => `      <li><a href="${h}"${h === path ? ' aria-current="pa
   </div>
 </header>
 <main id="main">
-${hero}
+${crumbHtml}${hero}
 ${body}
 </main>
 <footer class="site-footer">
@@ -91,6 +99,10 @@ const hero = (kicker, h1, lede, extra = '', slim = false) => `<section class="he
 
 const tagList = (b) => { const t = (b.tags ?? []).filter((x) => x.toLowerCase() !== (b.sport ?? '').toLowerCase()); return t.length ? `<ul class="tags" aria-label="Tags">${t.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
 
+const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const issuePath = (b) => `/issues/${b.issue}-${slugify(b.title)}/`;
+for (const b of builds) b.pagePath = issuePath(b);
+
 const pad2 = (n) => String(n).padStart(2, '0');
 function buildCard(b, { featured = false, heading = 'h3', label = '' } = {}) {
   const im = b.images;
@@ -103,7 +115,8 @@ function buildCard(b, { featured = false, heading = 'h3', label = '' } = {}) {
   ${tagList(b)}
   <div class="links">
     <a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a>
-    <a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a>${b.issueUrl ? `\n    <a class="btn" href="${esc(b.issueUrl)}" rel="noopener">Read the issue</a>` : ''}
+    <a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a>
+    <a class="btn" href="${esc(b.pagePath)}">Read the issue</a>
   </div>
   ${b.fallbackUrl ? `<p class="mirror">Also available at <a href="${esc(b.fallbackUrl)}" rel="noopener">${esc(host(b.fallbackUrl))}</a>.</p>` : ''}
   </div>
@@ -150,6 +163,8 @@ const orgLd = {
   description: 'A weekly newsletter by Tim Norris: a different sports app built with AI every week, with honest build notes.',
   founder: { '@id': PERSON_ID },
 };
+// sameAs lists only profiles already linked on the site (About and the footer link Nozza.co).
+// GitHub repository URLs are linked, but the GitHub profile itself is not, so it is not added here.
 const personLd = {
   '@type': 'Person', '@id': PERSON_ID, name: 'Tim Norris', url: `${C.SITE_URL}/about/`,
   description: 'A developer from Northern Ireland who spent years building software, some of it in the elite sport industry, and now builds with AI.',
@@ -191,6 +206,74 @@ const subscribeCta = (id) => `<section class="card cta-card" aria-labelledby="${
   <a class="btn primary" href="/#subscribe">Get the weekly build <span aria-hidden="true">&rarr;</span></a>
 </section>`;
 
+const crumbsFor = (...items) => [{ name: 'Home', path: '/' }, ...items];
+const crumbLd = (crumbs) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: C.SITE_URL + c.path })),
+});
+
+// Issue-page copy. Facts come from data/builds.json, the privacy page and the published tool descriptions.
+// A new week still gets a page from builds.json alone if it has no extra notes here.
+const ISSUE_NOTES = {
+  1: {
+    ask: 'What is the Saturday 5K Pace Planner?',
+    meta: 'Saturday 5K Pace Planner: a free running tool for age grade, per-km 5K splits and a shareable result card. Sport Builds issue 1.',
+    answer: 'The Saturday 5K Pace Planner is a free running tool that takes your 5K time, age and target and gives you an age-graded percentage, per-km splits for your course and a shareable result card. It works for any 5K, including weekly timed runs.',
+    built: [
+      'You enter a 5K time, your age and a target.',
+      'It gives an age-graded percentage, per-km splits for your course and a shareable result card.',
+      'It works for any 5K, including weekly timed runs.',
+      'The tool is free to use, and the source code is on GitHub.',
+    ],
+    privacy: 'The Saturday 5K Pace Planner works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies, saves nothing on your device between visits, and loads nothing from other websites. If you press “Copy as text” the result goes to your clipboard, and “Download PNG card” saves an image to your device. Both happen only when you press them.',
+    access: 'Free to use. It works entirely in your browser.',
+    faq: [
+      { q: 'What is the Saturday 5K Pace Planner?', a: 'The Saturday 5K Pace Planner is a free running tool that takes your 5K time, age and target and gives you an age-graded percentage, per-km splits for your course and a shareable result card. It works for any 5K, including weekly timed runs.' },
+      { q: 'Is the Saturday 5K Pace Planner free?', a: 'Yes. It is free to use, and the source code is open on GitHub.' },
+      { q: 'Does the planner send my times anywhere?', a: 'No. It works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies and saves nothing on your device between visits.' },
+      { q: 'Where is the source code for the planner?', a: 'The source code is at https://github.com/norris1976/saturday-5k-pace-planner.' },
+    ],
+  },
+  2: {
+    ask: 'What is Court Night?',
+    meta: 'Court Night: a free padel tool for americano or mexicano pairings, scores and live standings. Sport Builds issue 2.',
+    answer: 'Court Night is a free tool for running a social padel night from your phone: americano or mexicano pairings court by court, real points scores and live standings. It needs no account, and the night is saved on your own device. It also works for tennis, badminton and pickleball.',
+    built: [
+      'You run a social padel night from your phone.',
+      'It makes americano or mexicano pairings court by court, records real points scores and keeps live standings.',
+      'It is free, needs no account, and saves the night on your own device.',
+      'It also works for tennis, badminton and pickleball.',
+    ],
+    privacy: 'Court Night works entirely in your browser: what you type is not sent to me or to anyone else, and it has no account, no analytics and no cookies. It saves the current night (the player names, pairings and scores) in your browser’s local storage on your device, so a refresh does not lose it. I never receive it. You can remove it with “Clear saved night” in the tool, or by clearing this site’s data in your browser. “Copy snapshot link” puts the standings, including the names, inside the link itself; anyone you send the link to can read them.',
+    access: 'Free to use, with no account. The current night is saved on your own device.',
+    faq: [
+      { q: 'What is Court Night?', a: 'Court Night is a free tool for running a social padel night from your phone: americano or mexicano pairings court by court, real points scores and live standings. It needs no account, and the night is saved on your own device. It also works for tennis, badminton and pickleball.' },
+      { q: 'Which sports does Court Night work for?', a: 'It is built for padel, and it also works for tennis, badminton and pickleball.' },
+      { q: 'Do I need an account to use Court Night?', a: 'No. Court Night is free, needs no account, and saves the current night on your own device.' },
+      { q: 'Where is a Court Night saved?', a: 'The current night (the player names, pairings and scores) is saved in your browser’s local storage on your device. I never receive it. You can remove it with “Clear saved night” in the tool, or by clearing this site’s data in your browser.' },
+    ],
+  },
+};
+
+const issueNotes = (b) => ISSUE_NOTES[b.issue] ?? {
+  ask: `What is ${b.title}?`,
+  meta: `${b.title}: a free sports tool from Sport Builds, issue ${b.issue}. Live demo and open source code.`,
+  answer: `${b.title} is a free sports tool from Sport Builds. ${b.description}`,
+  built: [b.description, 'The tool is free to use, and the source code is on GitHub.'],
+  privacy: 'Each weekly tool is a separate website with its own address. The privacy page says what this site and the tools so far do with data.',
+  access: 'Free to use. The source code is on GitHub.',
+  faq: [
+    { q: `What is ${b.title}?`, a: `${b.title} is a free sports tool from Sport Builds. ${b.description}` },
+    { q: `Is ${b.title} free?`, a: 'Yes. It is free to use, and the source code is open on GitHub.' },
+    { q: `Where can I use ${b.title}?`, a: `${b.title} is at ${b.url}. The source code is at ${b.repo}.` },
+  ],
+};
+
+const faqBlock = (faq, headingId) => `<section class="section" aria-labelledby="${headingId}"><div class="wrap">
+<div class="section-head"><div><p class="eyebrow">Quick answers</p><h2 id="${headingId}">Frequently asked questions</h2></div></div>
+<dl class="faq">${faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${f.html ?? esc(f.a)}</dd>`).join('')}</dl>
+</div></section>`;
+
 const pages = {};
 const sitemap = [];
 
@@ -209,7 +292,7 @@ pages['/'] = layout({
 ${im ? `  <figure class="preview">
     <div class="shot-desktop"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>${esc(host(latest.url))}</span></div><img src="${esc(im.desktop.src)}" width="${im.desktop.width}" height="${im.desktop.height}" alt="${esc(im.desktop.alt)}" fetchpriority="high" decoding="async"></div>
     <img class="shot-phone" src="${esc(im.phone.src)}" width="${im.phone.width}" height="${im.phone.height}" alt="${esc(im.phone.alt)}" decoding="async">
-    <figcaption>Latest build, issue ${latest.issue}: ${esc(latest.title)}. <a href="${esc(latest.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (opens in a new tab)</span></a></figcaption>
+    <figcaption>Latest build, issue ${latest.issue}: ${esc(latest.title)}. <a href="${esc(latest.pagePath)}">Read the issue</a> · <a href="${esc(latest.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (opens in a new tab)</span></a></figcaption>
   </figure>` : ''}
 </div></section>`,
   body: `<section class="section" aria-labelledby="this-week"><div class="wrap">
@@ -239,12 +322,15 @@ ${signup()}`,
 sitemap.push('/');
 
 // ── Archive ─────────────────────────────────────────────────────────────
+const archiveCrumbs = crumbsFor({ name: 'Archive', path: '/archive/' });
 pages['/archive/'] = layout({
   path: '/archive/', title: 'Archive',
   description: 'Every Sport Builds tool so far, newest first, each with a live demo and open source code.',
+  crumbs: archiveCrumbs,
   hero: hero('Archive', 'Every build so far', `${builds.length} ${builds.length === 1 ? 'tool' : 'tools'}, newest first. Each lives on its own address and has open source code.`, '', true),
   body: `<div class="wrap stack"><ul class="archive${builds.length === 1 ? ' single' : ''}">${builds.map((b, i) => `<li>${buildCard(b, { featured: builds.length === 1 && i === 0, heading: 'h2' })}</li>`).join('')}</ul>
 ${subscribeCta('archive-subscribe')}</div>`,
+  jsonLd: { '@context': 'https://schema.org', '@graph': [crumbLd(archiveCrumbs)] },
 });
 sitemap.push('/archive/');
 
@@ -279,9 +365,11 @@ pages['/welcome/'] = layout({
 
 // ── About ───────────────────────────────────────────────────────────────
 const contact = C.CONTACT_EMAIL ? `<a href="mailto:${esc(C.CONTACT_EMAIL)}">${esc(C.CONTACT_EMAIL)}</a>` : `<span class="placeholder">PLACEHOLDER: contact address to be confirmed</span>`;
+const aboutCrumbs = crumbsFor({ name: 'About', path: '/about/' });
 pages['/about/'] = layout({
   path: '/about/', title: 'About',
   description: 'Sport Builds is a weekly newsletter by Tim Norris, a developer who builds with AI.',
+  crumbs: aboutCrumbs,
   hero: hero('About', 'About Sport Builds', '', '', true),
   body: `<div class="wrap stack"><section class="card prose" aria-labelledby="a1">
   <h2 id="a1">What this is</h2>
@@ -304,6 +392,7 @@ ${subscribeCta('about-subscribe')}</div>`,
       isPartOf: { '@id': `${C.SITE_URL}/#website` }, mainEntity: { '@id': PERSON_ID }, about: { '@id': ORG_ID } },
     personLd,
     orgLd,
+    crumbLd(aboutCrumbs),
   ] },
 });
 sitemap.push('/about/');
@@ -312,9 +401,11 @@ sitemap.push('/about/');
 // Real privacy page (first person, plain English). Facts checked on 26 Oct 2026: the built HTML has one same-origin script and no cookies;
 // CSP script-src 'self'; the planner's code has no fetch/XHR/beacon/storage/cookies (connect-src 'none'); Kit's and Cloudflare's policy pages return 200.
 const PRIVACY_UPDATED = '26 October 2026';
+const privacyCrumbs = crumbsFor({ name: 'Privacy', path: '/privacy/' });
 pages['/privacy/'] = layout({
   path: '/privacy/', title: 'Privacy',
   description: 'How Sport Builds handles your data: what the website, the newsletter signup and the tools collect, who processes it, and how to contact me.',
+  crumbs: privacyCrumbs,
   hero: hero('Privacy', 'Privacy', '', '', true),
   body: `<div class="wrap stack"><section class="card prose" aria-labelledby="p0">
   <p id="p0">Sport Builds is a free weekly newsletter that I, Tim Norris, run as an individual. I decide how your data is used, so I am the &ldquo;controller&rdquo; under UK data protection law. This page says what happens to your data, in plain English.</p>
@@ -359,8 +450,59 @@ pages['/privacy/'] = layout({
   <h2>Contact</h2>
   <p>Tim Norris, ${contact}</p>
 </section></div>`,
+  jsonLd: { '@context': 'https://schema.org', '@graph': [crumbLd(privacyCrumbs)] },
 });
 sitemap.push('/privacy/');
+
+// ── Issue pages (indexable write-ups, one per builds.json entry) ─────────
+for (const b of byIssue) {
+  const notes = issueNotes(b);
+  const path = b.pagePath;
+  const crumbs = crumbsFor({ name: 'Archive', path: '/archive/' }, { name: b.title, path });
+  const shots = b.images ? `<figure class="issue-shots">
+    ${[b.images.desktop, b.images.phone].filter(Boolean).map((im) => `<img src="${esc(im.src)}" width="${im.width}" height="${im.height}" alt="${esc(im.alt)}" decoding="async">`).join('\n    ')}
+    <figcaption>Screenshots of ${esc(b.title)}, issue ${b.issue}.</figcaption>
+  </figure>` : '';
+  const faq = notes.faq;
+  pages[path] = layout({
+    path, title: b.title, description: notes.meta, ogType: 'article', published: b.date, crumbs,
+    hero: hero(`Issue ${b.issue} · ${fmtDate(b.date)}${b.sport ? ` · ${b.sport}` : ''}`, b.title, `${esc(notes.ask)} ${esc(notes.answer)}`, '', true),
+    body: `<div class="wrap stack">
+${shots}
+<section class="card prose" aria-labelledby="built-${b.issue}">
+  <h2 id="built-${b.issue}">What I built</h2>
+  <ul>${notes.built.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
+  <p>${esc(notes.access)}</p>
+  <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" rel="noopener">Source code on GitHub</a></p>
+</section>
+<section class="card prose" aria-labelledby="privacy-${b.issue}">
+  <h2 id="privacy-${b.issue}">Privacy notes</h2>
+  <p>${esc(notes.privacy)}</p>
+  <p>More detail is on the <a href="/privacy/">privacy page</a>.</p>
+</section>
+</div>
+${faqBlock(faq, `faq-${b.issue}`)}
+<div class="wrap stack">${subscribeCta(`issue-${b.issue}-subscribe`)}</div>`,
+    jsonLd: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'BlogPosting', '@id': `${C.SITE_URL}${path}#article`, headline: b.title, description: notes.meta,
+        datePublished: b.date, dateModified: '2026-12-28', inLanguage: 'en-GB', url: `${C.SITE_URL}${path}`,
+        image: `${C.SITE_URL}/assets/og.png`,
+        author: { '@type': 'Person', '@id': PERSON_ID, name: 'Tim Norris' },
+        publisher: { '@type': 'Organization', '@id': ORG_ID, name: C.SITE_NAME },
+        mainEntityOfPage: `${C.SITE_URL}${path}` },
+      { '@type': 'WebApplication', '@id': `${b.url}/#app`, name: b.title, url: b.url, description: b.description,
+        applicationCategory: 'SportsApplication', ...(b.sport ? { genre: b.sport } : {}),
+        datePublished: b.date, isAccessibleForFree: true, codeRepository: b.repo,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP' },
+        author: { '@id': PERSON_ID }, publisher: { '@id': ORG_ID } },
+      { '@type': 'FAQPage', '@id': `${C.SITE_URL}${path}#faq`, mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      crumbLd(crumbs),
+      personLd,
+      orgLd,
+    ] },
+  });
+  sitemap.push(path);
+}
 
 // ── 404 ─────────────────────────────────────────────────────────────────
 const p404 = layout({
@@ -381,10 +523,13 @@ for (const [path, html] of Object.entries(pages)) {
 }
 writeFileSync(join(OUT, '404.html'), p404);
 // lastmod per page: the date that page's content last changed (update the entry when you change a page).
-const PAGE_UPDATED = { '/': '2026-12-24', '/archive/': '2026-12-24', '/about/': '2026-12-24', '/privacy/': '2026-10-26' };
+const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28' };
 // Pages that list the builds also move forward when a newer issue is added.
 const LISTS_BUILDS = new Set(['/', '/archive/']);
-const lastmodFor = (p) => [PAGE_UPDATED[p] ?? '2026-10-26', ...(LISTS_BUILDS.has(p) ? [latest.date] : [])].sort().at(-1);
+const lastmodFor = (p) => {
+  const issue = builds.find((b) => b.pagePath === p);
+  return [PAGE_UPDATED[p] ?? (issue ? '2026-12-28' : '2026-10-26'), ...(LISTS_BUILDS.has(p) || issue ? [issue?.date ?? latest.date] : [])].sort().at(-1);
+};
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((p) => `  <url><loc>${C.SITE_URL}${p}</loc><lastmod>${lastmodFor(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 // llms.txt: a short plain-text summary for AI assistants and answer engines (https://llmstxt.org), generated from data/builds.json.
 writeFileSync(join(OUT, 'llms.txt'), `# Sport Builds
@@ -395,15 +540,59 @@ Sport Builds is written for people who play or follow sport and for people curio
 
 ## Sports tools so far
 
-${byIssue.map((b) => `- [Issue ${b.issue}: ${b.title}](${b.url})${b.sport ? ` (${b.sport})` : ''}: ${b.description} Source code: ${b.repo}`).join('\n')}
+${byIssue.map((b) => `- [Issue ${b.issue}: ${b.title}](${C.SITE_URL}${b.pagePath})${b.sport ? ` (${b.sport})` : ''}: ${b.description} Live tool: [${b.url}](${b.url}) Source code: ${b.repo}`).join('\n')}
 
 ## Key pages
 
 - [Home](${C.SITE_URL}/): the latest build, how Sport Builds works, frequently asked questions and the newsletter signup.
-- [Archive](${C.SITE_URL}/archive/): every build so far, newest first, each with a live demo and source code.
+- [Archive](${C.SITE_URL}/archive/): every build so far, newest first, each with a live demo, source code and a link to the issue page.
 - [About](${C.SITE_URL}/about/): what Sport Builds is, who is behind it (Tim Norris) and how the builds work.
 - [Privacy](${C.SITE_URL}/privacy/): what the website, the newsletter signup and the tools do with data.
 - [Newsletter signup](${C.SITE_URL}/#subscribe): free weekly email with the new tool and honest build notes.
+- [Full fact sheet](${C.SITE_URL}/llms-full.txt): a longer plain-text summary of Sport Builds, Tim Norris and every issue.
+
+## Contact
+
+${C.CONTACT_EMAIL ? `- Email: ${C.CONTACT_EMAIL}\n` : ''}- Tim Norris's other projects: https://nozza.co/
+`);
+writeFileSync(join(OUT, 'llms-full.txt'), `# Sport Builds: full fact sheet
+
+Sport Builds is a free weekly newsletter by Tim Norris. Each week he builds a different small sports app or tool with AI, puts it online at its own address, publishes the source code, and writes up how it went, including the parts that went wrong. The newsletter site is ${C.SITE_URL}/.
+
+## Who writes it
+
+Tim Norris is a developer from Northern Ireland. He spent years building software, some of it in the elite sport industry, and now builds with AI. Sport Builds is where he puts that to the test in public: one small sports tool a week, the prompts used, the code, and an honest account of what broke. His other projects are at https://nozza.co/. He builds these tools using public data and his own work only.
+
+## How a build works
+
+- Each tool lives on its own address, so one week's build never gets in the way of another's.
+- The code for every tool is open source.
+- Where a tool uses a published formula or table, the tool says where it comes from.
+- The newsletter is free. Every tool so far is free to use.
+
+## Issues and companion apps
+
+${byIssue.map((b) => {
+  const n = issueNotes(b);
+  return `### Issue ${b.issue}: ${b.title}
+- Issue page: ${C.SITE_URL}${b.pagePath}
+- Published: ${b.date}
+- Sport: ${b.sport ?? 'not stated'}
+- Live tool: ${b.url}
+- Source code: ${b.repo}
+- What it does: ${b.description}
+- Access: ${n.access}
+- Privacy: ${n.privacy}`;
+}).join('\n\n')}
+
+## Key pages
+
+- Home: ${C.SITE_URL}/
+- Archive: ${C.SITE_URL}/archive/
+- About: ${C.SITE_URL}/about/
+- Privacy: ${C.SITE_URL}/privacy/
+- Newsletter signup: ${C.SITE_URL}/#subscribe
+- Short summary: ${C.SITE_URL}/llms.txt
 
 ## Contact
 
@@ -439,5 +628,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

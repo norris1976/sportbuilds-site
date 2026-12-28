@@ -10,7 +10,7 @@ const base = (process.argv[2] ?? 'http://localhost:5174').replace(/\/$/, '');
 const out = process.argv[3] ?? 'docs/screenshots';
 const tag = process.argv[4] ?? 'v1';
 mkdirSync(out, { recursive: true });
-const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['404', '/does-not-exist/']];
+const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/'], ['404', '/does-not-exist/']];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--host-resolver-rules=MAP app.kit.com 127.0.0.1'] });
 const problems = []; const seenInternal = new Set(); const externalLinks = new Set();
 const log = (...a) => console.log(...a);
@@ -46,7 +46,8 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
     if (info.smallTargets) errs.push(info.smallTargets + ' tap targets under 44px');
     if (info.desc.length < (name === '404' ? 20 : 40) || info.desc.length > 200) errs.push('description length ' + info.desc.length);
     if (['welcome', '404'].includes(name)) { if (!/noindex/.test(info.robots)) errs.push('missing noindex'); }
-    else { if (!info.canonical.startsWith('https://')) errs.push('canonical missing'); if (/noindex/.test(info.robots)) errs.push('unexpected noindex'); }
+    else { if (info.canonical !== 'https://sportbuilds.co' + path) errs.push('canonical mismatch: ' + info.canonical); if (/noindex/.test(info.robots)) errs.push('unexpected noindex'); }
+    if (['archive', 'about', 'privacy', 'issue-1', 'issue-2'].includes(name) && !(await page.locator('nav.crumbs[aria-label="Breadcrumb"]').count())) errs.push('missing breadcrumb nav');
     if (!/\/assets\/og\.[0-9a-f]{10}\.png$/.test(info.ogImage)) errs.push('og:image missing');
     if (external.length) errs.push('EXTERNAL REQUESTS: ' + external.join(', '));
     for (const h of info.links) { if (h.startsWith('/')) seenInternal.add(h.split('#')[0] || '/'); else if (/^https?:/.test(h)) externalLinks.add(h); }
@@ -65,12 +66,12 @@ const homeHtml = await (await api.get(base + '/')).text();
 const assetPaths = [...new Set([...homeHtml.matchAll(/\/assets\/[^"'()\s]+/g)].map((m) => m[0]))];
 for (const a of assetPaths) if (!/\.[0-9a-f]{10}\.[a-z0-9]+$/.test(a)) problems.push('asset URL without content hash: ' + a);
 if (!assetPaths.some((a) => /style\.[0-9a-f]{10}\.css$/.test(a))) problems.push('no fingerprinted stylesheet linked');
-const checkPaths = [...seenInternal, ...assetPaths, '/sitemap.xml', '/robots.txt'];
+const checkPaths = [...seenInternal, ...assetPaths, '/sitemap.xml', '/robots.txt', '/llms.txt', '/llms-full.txt'];
 for (const p of checkPaths) { const r = await api.get(base + p); if (r.status() !== 200) problems.push(`broken link ${p} -> ${r.status()}`); }
 const sm = await (await api.get(base + '/sitemap.xml')).text();
 if (/welcome/.test(sm)) problems.push('welcome page must not be in sitemap');
 if (process.env.CHECK_HEADERS === '1') {
-  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/']) {
+  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/']) {
     const h = (await api.get(base + p)).headers();
     if (!/connect-src https:\/\/app\.kit\.com; form-action 'self' https:\/\/app\.kit\.com;/.test(h['content-security-policy'] ?? '')) problems.push(`${p}: CSP header missing`);
     if (h['x-content-type-options'] !== 'nosniff') problems.push(`${p}: nosniff missing`);
@@ -79,7 +80,7 @@ if (process.env.CHECK_HEADERS === '1') {
     if (p !== '/welcome/' && h['x-robots-tag']) problems.push(`${p}: unexpected X-Robots-Tag`);
   }
   for (const a of assetPaths) { const cc = (await api.get(base + a)).headers()['cache-control'] ?? ''; if (!/max-age=31536000/.test(cc) || !/immutable/.test(cc)) problems.push(`${a}: expected immutable long cache, got "${cc}"`); }
-  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/sitemap.xml']) { const cc = (await api.get(base + p)).headers()['cache-control'] ?? ''; if (!/must-revalidate|no-cache|max-age=0/.test(cc)) problems.push(`${p}: HTML/XML must revalidate, got "${cc}"`); }
+  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/sitemap.xml', '/llms.txt', '/llms-full.txt']) { const cc = (await api.get(base + p)).headers()['cache-control'] ?? ''; if (!/must-revalidate|no-cache|max-age=0/.test(cc)) problems.push(`${p}: HTML/XML must revalidate, got "${cc}"`); }
   log('cache headers checked: ' + assetPaths.length + ' hashed assets immutable; pages revalidate');
   log('security headers checked on 5 pages');
 }
