@@ -10,7 +10,7 @@ const base = (process.argv[2] ?? 'http://localhost:5174').replace(/\/$/, '');
 const out = process.argv[3] ?? 'docs/screenshots';
 const tag = process.argv[4] ?? 'v1';
 mkdirSync(out, { recursive: true });
-const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/'], ['issue-3', '/issues/3-five-a-side-team-picker/'], ['five', '/five-a-side/'], ['404', '/does-not-exist/']];
+const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/'], ['issue-3', '/issues/3-five-a-side-team-picker/'], ['five', '/five-a-side/'], ['5k', '/5k/'], ['court', '/court-night/'], ['404', '/does-not-exist/']];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--host-resolver-rules=MAP app.kit.com 127.0.0.1'] });
 const problems = []; const seenInternal = new Set(); const externalLinks = new Set();
 const log = (...a) => console.log(...a);
@@ -45,7 +45,7 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
     if (info.imgNoAlt) errs.push('img without alt');
     if (info.unlabelled) errs.push('unlabelled inputs');
     if (info.smallTargets) errs.push(info.smallTargets + ' tap targets under 44px');
-    if (info.desc.length < (name === '404' ? 20 : 40) || info.desc.length > 200) errs.push('description length ' + info.desc.length);
+    if (info.desc.length < (name === '404' ? 20 : 40) || info.desc.length > (['5k', 'court'].includes(name) ? 220 : 200)) errs.push('description length ' + info.desc.length);
     if (['welcome', '404'].includes(name)) { if (!/noindex/.test(info.robots)) errs.push('missing noindex'); }
     else { if (info.canonical !== 'https://sportbuilds.co' + path) errs.push('canonical mismatch: ' + info.canonical); if (/noindex/.test(info.robots)) errs.push('unexpected noindex'); }
     if (['archive', 'about', 'privacy', 'issue-1', 'issue-2', 'issue-3'].includes(name) && !(await page.locator('nav.crumbs[aria-label="Breadcrumb"]').count())) errs.push('missing breadcrumb nav');
@@ -58,6 +58,12 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
       if (ogUrl !== 'https://sportbuilds.co/five-a-side/') errs.push('og:url mismatch: ' + ogUrl);
       const foot = await page.locator('footer.site-footer').innerText();
       for (const label of ['Home', 'Archive', 'About', 'Privacy']) if (!foot.includes(label)) errs.push('five-a-side footer missing ' + label);
+    } else if (name === '5k') {
+      if (info.canonical !== 'https://sportbuilds.co/5k/') errs.push('canonical mismatch: ' + info.canonical);
+      if (!/\/5k\/og\.png$/.test(info.ogImage)) errs.push('og:image missing');
+    } else if (name === 'court') {
+      if (info.canonical !== 'https://sportbuilds.co/court-night/') errs.push('canonical mismatch: ' + info.canonical);
+      if (!/\/court-night\/og\.png$/.test(info.ogImage)) errs.push('og:image missing');
     } else if (!/\/assets\/og\.[0-9a-f]{10}\.png$/.test(info.ogImage)) errs.push('og:image missing');
     if (external.length) errs.push('EXTERNAL REQUESTS: ' + external.join(', '));
     for (const h of info.links) { if (h.startsWith('/')) seenInternal.add(h.split('#')[0] || '/'); else if (/^https?:/.test(h)) externalLinks.add(h); }
@@ -82,8 +88,10 @@ const sm = await (await api.get(base + '/sitemap.xml')).text();
 if (/welcome/.test(sm)) problems.push('welcome page must not be in sitemap');
 if (!/https:\/\/sportbuilds\.co\/five-a-side\//.test(sm)) problems.push('five-a-side must be in sitemap');
 if (!/https:\/\/sportbuilds\.co\/issues\/3-five-a-side-team-picker\//.test(sm)) problems.push('issue 3 page must be in sitemap');
+if (!sm.includes('https://sportbuilds.co/5k/')) problems.push('sitemap missing /5k/');
+if (!sm.includes('https://sportbuilds.co/court-night/')) problems.push('sitemap missing /court-night/');
 if (process.env.CHECK_HEADERS === '1') {
-  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/issues/3-five-a-side-team-picker/', '/five-a-side/']) {
+  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/issues/3-five-a-side-team-picker/', '/five-a-side/', '/5k/', '/court-night/']) {
     const h = (await api.get(base + p)).headers();
     if (!/connect-src https:\/\/app\.kit\.com; form-action 'self' https:\/\/app\.kit\.com;/.test(h['content-security-policy'] ?? '')) problems.push(`${p}: CSP header missing`);
     if (h['x-content-type-options'] !== 'nosniff') problems.push(`${p}: nosniff missing`);
@@ -143,6 +151,32 @@ await ctx.close();
   const live = await page.textContent('#results-live');
   if (!/sitting out/i.test(live)) problems.push('sitting-out warning missing from aria-live results');
   log('five-a-side review checks: GK target, team-size clamp, sitting-out live text');
+  await ctx.close();
+}
+
+// Companion apps: planner result, Court Night example + snapshot link on the new path, old hash still parses.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(base + '/5k/', { waitUntil: 'networkidle' });
+  await page.click('button.primary[type=submit]');
+  await page.waitForSelector('#results:not([hidden])');
+  if (!(await page.textContent('#ag-target')).includes('%')) problems.push('5k planner did not show an age grade');
+  log('5k planner: form submit shows age grade');
+
+  await page.goto(base + '/court-night/', { waitUntil: 'networkidle' });
+  await page.click('#example');
+  await page.waitForSelector('#view-night:not([hidden])');
+  await page.click('#share-link');
+  await page.waitForFunction(() => (document.getElementById('share-url')?.value || '').includes('#s='));
+  const shareUrl = await page.inputValue('#share-url');
+  if (!shareUrl.includes('/court-night/#s=')) problems.push('Court Night snapshot link is not on /court-night/: ' + shareUrl);
+  const token = shareUrl.split('#s=')[1];
+  await page.goto(base + '/court-night/#s=' + token, { waitUntil: 'networkidle' });
+  await page.waitForSelector('#view-snapshot:not([hidden])');
+  await page.waitForSelector('#snap-table tbody tr');
+  if (!(await page.locator('#snap-table tbody tr').count())) problems.push('Court Night did not parse a snapshot on the new path');
+  log('Court Night: example night, snapshot link on /court-night/, hash still parses');
   await ctx.close();
 }
 await browser.close();
