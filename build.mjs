@@ -520,6 +520,8 @@ const p404 = layout({
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync('public', OUT, { recursive: true });
+// Draft Issue 3 tool: served at /five-a-side/ but kept out of the sitemap, llms.txt, home and archive until launch.
+cpSync('apps/five-a-side', join(OUT, 'five-a-side'), { recursive: true });
 renameSync(join(OUT, 'apple-touch-icon.png'), join(OUT, 'assets/apple-touch-icon.png'));
 writeFileSync(join(OUT, 'assets/favicon.svg'), readFileSync(`docs/logo-options/option-${C.LOGO_OPTION}-mark.svg`, 'utf8'));
 for (const [path, html] of Object.entries(pages)) {
@@ -625,6 +627,11 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.
   const unhashed = walk(join(OUT, 'assets')).filter((f) => !isStable(f)).filter((f) => !/\.[0-9a-f]{10}\.[a-z0-9]+$/.test(f));
   if (unhashed.length) throw new Error('unfingerprinted assets: ' + unhashed.join(', '));
 }
+// Five-a-side draft assets keep stable names under /five-a-side/ (the page is noindex). HTML still revalidates.
+{
+  const fas = join(OUT, 'five-a-side/index.html');
+  if (!existsSync(fas)) throw new Error('five-a-side draft page missing from output');
+}
 // Cloudflare Pages reads _headers. `Cache-Control: no-transform` on /* stops Cloudflare injecting its Web Analytics beacon (the privacy page promises no analytics); Pages merges it with the per-path Cache-Control values. connect-src allows ONLY Kit's form endpoint (used when the visitor presses
 // the subscribe button); nothing else can be fetched. form-action allows only Kit for the no-JavaScript POST.
 const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://app.kit.com; form-action 'self' https://app.kit.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`;
@@ -633,5 +640,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side\n  X-Robots-Tag: noindex, nofollow\n\n/five-a-side/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

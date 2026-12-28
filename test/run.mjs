@@ -30,7 +30,7 @@ t('data: issue 1 is the Saturday 5K Pace Planner on its own subdomain', () => {
 
 function buildCopy(mutate) {
   const dir = mkdtempSync(join(tmpdir(), 'sbtest-'));
-  for (const f of ['build.mjs', 'site.config.mjs', 'data', 'public', 'docs/logo-options']) cpSync(f, join(dir, f), { recursive: true, filter: (s) => !s.endsWith('.png') || !s.includes('logo-options') });
+  for (const f of ['build.mjs', 'site.config.mjs', 'data', 'public', 'docs/logo-options', 'apps']) cpSync(f, join(dir, f), { recursive: true, filter: (s) => !s.endsWith('.png') || !s.includes('logo-options') });
   mutate(dir);
   const out = execFileSync('node', ['build.mjs'], { cwd: dir }).toString();
   return { dir, out, read: (p) => readFileSync(join(dir, 'dist', p), 'utf8') };
@@ -192,6 +192,30 @@ t('welcome is noindex and not in the sitemap; others are indexable', () => {
   assert.match(r.read('_headers'), /\/welcome[\s\S]*X-Robots-Tag: noindex/);
 });
 
+t('five-a-side draft is built, noindex, canonical, and kept out of sitemap, llms.txt, home and archive', () => {
+  const r = buildCopy(() => {});
+  const html = r.read('five-a-side/index.html');
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/sportbuilds\.co\/five-a-side\/">/);
+  assert.match(html, /Five-a-side Team Picker/);
+  assert.match(html, /href="\/#subscribe"/);
+  assert.match(html, /href="\/"/);
+  assert.doesNotMatch(r.read('sitemap.xml'), /five-a-side/);
+  assert.doesNotMatch(r.read('llms.txt'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('index.html'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('archive/index.html'), /five-a-side|Five-a-side/);
+  assert.match(r.read('_headers'), /\/five-a-side[\s\S]*X-Robots-Tag: noindex/);
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.equal(ld.length, 1);
+  const types = ld[0]['@graph'].map((n) => n['@type']);
+  assert.ok(types.includes('WebApplication')); assert.ok(types.includes('FAQPage'));
+  const faq = ld[0]['@graph'].find((n) => n['@type'] === 'FAQPage');
+  const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
+  for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), q.name); assert.ok(visible.includes(q.acceptedAnswer.text), q.name); }
+  assert.match(html, /og:image" content="https:\/\/sportbuilds\.co\/five-a-side\/og\.png"/);
+  assert.ok(r.read('five-a-side/og.png').length > 1000);
+});
+
 t('guard: no forbidden terms (brand/employer) anywhere in the repo', () => {
   const bad = new RegExp(['park\\s?run', 'stat' + 'sports', 'stats' + 'ports'].join('|'), 'i');
   const walk = (d) => readdirSync(d).flatMap((f) => { if (['.git', 'node_modules', 'dist'].includes(f)) return []; const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -200,7 +224,7 @@ t('guard: no forbidden terms (brand/employer) anywhere in the repo', () => {
 
 t('built pages make no external references except outbound <a> links', () => {
   const r = buildCopy(() => {});
-  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) {
+  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html', 'five-a-side/index.html']) {
     const html = r.read(p);
     assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+(src|href)="https?:\/\/(?!sportbuilds\.co)/, p + ' loads an external resource');
     assert.doesNotMatch(html, /\sstyle="/, p + ' has an inline style attribute (blocked by CSP)');

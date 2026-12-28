@@ -1,0 +1,45 @@
+/* Five-a-side Team Picker. Uses Sport Builds tokens from /assets/style.css. */
+.fas-body label { color: var(--ink); }
+.fas-body input[type=text],
+.fas-body input[type=number],
+.fas-body input[type=email],
+.fas-body textarea,
+.fas-body select {
+  font: inherit; font-size: 16px; font-weight: 400; color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; min-height: 52px; width: 100%;
+}
+.fas-body textarea { min-height: 160px; resize: vertical; line-height: 1.45; }
+.fas-body input:focus-visible, .fas-body textarea:focus-visible, .fas-body select:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+.fas-body .brand { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 22px; }
+.draft-note { margin-top: 18px; padding: 10px 12px; border: 2px dashed var(--warn); color: var(--warn); border-radius: 10px; font-size: 14px; font-weight: 600; max-width: 40em; }
+.fas-stack { display: grid; gap: 22px; padding-block: 8px 64px; }
+.fas-form { display: grid; gap: 14px; }
+.fas-form h2, .fas-stack h2 { font-size: clamp(28px, 5vw, 40px); }
+.fas-form h3 { font-size: 26px; margin-top: 8px; }
+.hint { color: var(--muted); font-size: 14px; margin: 0; }
+.fas-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.fas-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .fas-grid { grid-template-columns: 1fr 1fr; } }
+.player-rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.player-rows li { display: grid; gap: 8px; grid-template-columns: 1fr; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 640px) { .player-rows li { grid-template-columns: 1fr auto auto; } }
+.player-name { font-weight: 700; }
+.rating-label, .gk-label { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+.rating-label select { width: auto; min-width: 4.5em; }
+.gk-label input { width: 22px; height: 22px; min-height: 22px; }
+.team-grid { display: grid; gap: 14px; margin: 16px 0; }
+@media (min-width: 760px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.team-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--paper); }
+.team-card h3 { font-size: 28px; margin-bottom: 8px; }
+.team-card ul { margin: 0; padding-left: 18px; }
+.team-meta, .diff-line { font-family: var(--mono); font-size: 13px; letter-spacing: .04em; }
+.diff-line { margin: 8px 0 16px; }
+.wa-text { margin-top: 12px; font-family: var(--mono); font-size: 14px; }
+.fas-body .msg { margin: 0; }
+.fas-body .faq { margin-top: 12px; }
+@media (max-width: 520px) {
+  .fas-actions .btn { flex: 1 1 100%; }
+}
