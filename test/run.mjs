@@ -39,14 +39,16 @@ function buildCopy(mutate) {
 t('adding one entry updates archive, home "latest" and sitemap unchanged otherwise', () => {
   const r = buildCopy((dir) => {
     const p = join(dir, 'data/builds.json'); const d = JSON.parse(readFileSync(p, 'utf8'));
-    d.push({ issue: 2, title: 'Test Tool Two', description: 'Second tool.', date: '2026-11-02', url: 'https://two.sportbuilds.co', repo: 'https://github.com/norris1976/two', tags: ['test'] });
+    d.push({ issue: 3, title: 'Test Tool Two', description: 'Second tool.', date: '2026-11-02', url: 'https://two.sportbuilds.co', repo: 'https://github.com/norris1976/two', tags: ['test'] });
     writeFileSync(p, JSON.stringify(d));
   });
   const archive = r.read('archive/index.html'); const home = r.read('index.html');
   assert.match(archive, /Test Tool Two/); assert.match(archive, /Saturday 5K Pace Planner/);
   assert.ok(archive.indexOf('Test Tool Two') < archive.indexOf('Saturday 5K Pace Planner'), 'newest first');
   assert.match(home, /This week.s build<\/h2>[\s\S]*Test Tool Two/); assert.match(home, /Recent builds/);
-  assert.match(r.read('welcome/index.html'), /Saturday 5K Pace Planner/, 'welcome still points at issue 1');
+  assert.match(r.read('welcome/index.html'), /Saturday 5K Pace Planner/, 'welcome still lists issue 1');
+  assert.match(r.read('issues/3-test-tool-two/index.html'), /What is Test Tool Two\?/);
+  assert.match(r.read('sitemap.xml'), /\/issues\/3-test-tool-two\//);
 });
 
 t('Kit wired: form action, field names, ids, button text, consent line, no checkbox', () => {
@@ -69,7 +71,7 @@ t('Kit wired: form action, field names, ids, button text, consent line, no check
 
 t('footer on every page has the Nozza.co outbound link (rel=noopener) and nothing else external', () => {
   const r = buildCopy(() => {});
-  for (const f of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html']) {
+  for (const f of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) {
     const foot = r.read(f).match(/<footer[\s\S]*?<\/footer>/)[0];
     assert.match(foot, /<a href="https:\/\/nozza\.co" rel="noopener">Built by Tim @ Nozza\.co<\/a>/, f);
     assert.equal((foot.match(/https?:\/\//g) ?? []).length, 1, f + ': only one external URL in the footer');
@@ -110,7 +112,7 @@ t('design: fonts self-hosted with licence, preloaded, no external font/CSS reque
 
 t('design: every <img> has alt text, width and height; WebP files are small', () => {
   const r = buildCopy(() => {});
-  for (const f of ['index.html', 'archive/index.html']) for (const m of r.read(f).matchAll(/<img[^>]*>/g)) {
+  for (const f of ['index.html', 'archive/index.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) for (const m of r.read(f).matchAll(/<img[^>]*>/g)) {
     assert.match(m[0], /alt="[^"]{20,}"/, 'alt text: ' + m[0].slice(0, 80)); assert.match(m[0], /width="\d+"/); assert.match(m[0], /height="\d+"/);
     const src = m[0].match(/src="([^"]+)"/)[1]; assert.ok(statSync('public' + src.replace(/\.[0-9a-f]{10}(\.\w+)$/, '$1')).size < 60000, src + ' under 60 KB');
   }
@@ -149,7 +151,7 @@ t('design: final palette has no green (css, svg logos used by the site, images c
 
 t('cache safety: every referenced /assets file is fingerprinted, exists, and is served immutable; HTML revalidates', () => {
   const r = buildCopy(() => {}); const hashed = /\.[0-9a-f]{10}\.[a-z0-9]+$/;
-  const pages = ['index.html', 'archive/index.html', 'about/index.html', 'privacy/index.html', 'welcome/index.html', '404.html'];
+  const pages = ['index.html', 'archive/index.html', 'about/index.html', 'privacy/index.html', 'welcome/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html'];
   const refs = new Set(); for (const f of [...pages.map((p) => r.read(p)), r.read(r.read('index.html').match(/\/assets\/style\.[0-9a-f]{10}\.css/)[0].slice(1))]) for (const m of f.matchAll(/\/assets\/[^"'()\s]+/g)) refs.add(m[0]);
   assert.ok(refs.size >= 10, 'found assets: ' + refs.size);
   for (const a of refs) { assert.match(a, hashed, 'not fingerprinted: ' + a); assert.ok(r.read(a.slice(1)).length > 0, 'missing file ' + a); }
@@ -164,7 +166,7 @@ t('cache safety: every referenced /assets file is fingerprinted, exists, and is 
   assert.match(h, /\n\/assets\/issue-1\/\*\n {2}Cache-Control: public, max-age=3600\n/);
   assert.match(h, /\n\/assets\/issue-2\/\*\n {2}Cache-Control: public, max-age=3600\n/);
   assert.equal(h.match(/max-age=3600/g).length, 2);
-  for (const p of ['/', '/archive/*', '/about/*', '/privacy/*', '/404.html', '/sitemap.xml']) assert.match(h, new RegExp('\\n' + p.replace(/[*.\/]/g, '\\$&') + '\\n {2}Cache-Control: public, max-age=0, must-revalidate'));
+  for (const p of ['/', '/archive/*', '/about/*', '/privacy/*', '/issues/*', '/404.html', '/sitemap.xml']) assert.match(h, new RegExp('\\n' + p.replace(/[*.\/]/g, '\\$&') + '\\n {2}Cache-Control: public, max-age=0, must-revalidate'));
   // content changes -> new URL
   const r2 = buildCopy((dir) => { const p = join(dir, 'public/assets/style.css'); writeFileSync(p, readFileSync(p, 'utf8') + '\n/* changed */'); });
   assert.notEqual(r2.read('index.html').match(/style\.([0-9a-f]{10})\.css/)[1], home.match(/style\.([0-9a-f]{10})\.css/)[1], 'css hash changes with content');
@@ -186,7 +188,7 @@ t('welcome is noindex and not in the sitemap; others are indexable', () => {
   const r = buildCopy(() => {});
   assert.match(r.read('welcome/index.html'), /<meta name="robots" content="noindex, nofollow">/);
   assert.match(r.read('404.html'), /noindex/); assert.doesNotMatch(r.read('sitemap.xml'), /welcome/);
-  for (const p of ['index.html', 'archive/index.html', 'about/index.html', 'privacy/index.html']) assert.doesNotMatch(r.read(p), /noindex/, p);
+  for (const p of ['index.html', 'archive/index.html', 'about/index.html', 'privacy/index.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) assert.doesNotMatch(r.read(p), /noindex/, p);
   assert.match(r.read('_headers'), /\/welcome[\s\S]*X-Robots-Tag: noindex/);
 });
 
@@ -198,7 +200,7 @@ t('guard: no forbidden terms (brand/employer) anywhere in the repo', () => {
 
 t('built pages make no external references except outbound <a> links', () => {
   const r = buildCopy(() => {});
-  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html']) {
+  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) {
     const html = r.read(p);
     assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+(src|href)="https?:\/\/(?!sportbuilds\.co)/, p + ' loads an external resource');
     assert.doesNotMatch(html, /\sstyle="/, p + ' has an inline style attribute (blocked by CSP)');
@@ -210,7 +212,7 @@ t('AEO: llms.txt is generated at the root, plain text, lists the site, its autho
   const r = buildCopy(() => {}); const l = r.read('llms.txt');
   assert.match(l, /^# Sport Builds\n/); assert.match(l, /Tim Norris/); assert.match(l, /Northern Ireland/);
   for (const b of builds) { assert.ok(l.includes(`](${b.url})`), 'llms.txt links ' + b.url); assert.ok(l.includes(b.repo), 'llms.txt links ' + b.repo); }
-  for (const p of ['/archive/', '/about/', '/privacy/', '/#subscribe']) assert.ok(l.includes(`https://sportbuilds.co${p}`), 'llms.txt links ' + p);
+  for (const p of ['/archive/', '/about/', '/privacy/', '/#subscribe', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/llms-full.txt']) assert.ok(l.includes(`https://sportbuilds.co${p}`), 'llms.txt links ' + p);
   assert.match(r.read('_headers'), /\n\/llms\.txt\n/);
 });
 
@@ -228,7 +230,11 @@ t('AEO: JSON-LD parses on home (WebSite, Organization, ItemList, FAQPage) and ab
   for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
   const about = ld('about/index.html'); assert.equal(about.length, 1);
   const at = about[0]['@graph']; assert.ok(at.some((n) => n['@type'] === 'ProfilePage')); assert.ok(at.some((n) => n['@type'] === 'Person' && n.name === 'Tim Norris'));
-  for (const p of ['archive/index.html', 'privacy/index.html', 'welcome/index.html']) assert.equal(ld(p).length, 0, p + ' has no JSON-LD');
+  for (const p of ['archive/index.html', 'privacy/index.html']) {
+    const blocks = ld(p); assert.equal(blocks.length, 1, p + ' has JSON-LD');
+    assert.ok(blocks[0]['@graph'].some((n) => n['@type'] === 'BreadcrumbList'), p + ' has BreadcrumbList');
+  }
+  assert.equal(ld('welcome/index.html').length, 0, 'welcome has no JSON-LD');
 });
 
 t('freshness: welcome lists every live tool and links the archive; archive and about link the signup; sitemap lastmod', () => {
@@ -238,7 +244,102 @@ t('freshness: welcome lists every live tool and links the archive; archive and a
   for (const p of ['archive/index.html', 'about/index.html']) assert.match(r.read(p), /class="btn primary" href="\/#subscribe"/, p + ' links /#subscribe');
   assert.match(r.read('index.html'), /id="subscribe"/);
   const sm = r.read('sitemap.xml');
-  for (const p of ['/', '/archive/', '/about/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-24</lastmod>`), p + ' lastmod');
+  for (const p of ['/', '/archive/', '/about/', '/privacy/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-28</lastmod>`), p + ' lastmod');
   assert.doesNotMatch(sm, /welcome|llms/);
+});
+
+t('SEO: issue pages are indexable, unique, linked from home and archive, and carry matching FAQ JSON-LD', () => {
+  const r = buildCopy(() => {});
+  const titles = new Set(); const descs = new Set();
+  const htmlPath = (p) => p === '/' ? 'index.html' : p.slice(1) + 'index.html';
+  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/']) {
+    const html = r.read(htmlPath(p));
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    const desc = html.match(/<meta name="description" content="([^"]+)">/)[1];
+    assert.ok(!titles.has(title), 'duplicate title ' + title); titles.add(title);
+    assert.ok(!descs.has(desc), 'duplicate description ' + desc); descs.add(desc);
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://sportbuilds\\.co${p.replace(/\//g, '\\/')}">`));
+    assert.doesNotMatch(html, /noindex/);
+  }
+  const home = r.read('index.html'); const archive = r.read('archive/index.html');
+  for (const b of builds) {
+    const slug = `${b.issue}-${b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+    const path = `/issues/${slug}/`;
+    assert.ok(home.includes(`href="${path}"`), 'home links ' + path);
+    assert.ok(archive.includes(`href="${path}"`), 'archive links ' + path);
+    const html = r.read(`issues/${slug}/index.html`);
+    assert.match(html, /<h1>/);
+    assert.match(html, /What is /);
+    assert.ok(html.includes(`href="${b.url}"`), 'issue page links live tool');
+    assert.ok(html.includes(`href="${b.repo}"`), 'issue page links repo');
+    assert.match(html, /href="\/#subscribe"/);
+    assert.match(html, /property="og:type" content="article"/);
+    assert.match(html, /name="twitter:title"/);
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const types = ld['@graph'].map((n) => n['@type']);
+    for (const t of ['BlogPosting', 'WebApplication', 'FAQPage', 'BreadcrumbList']) assert.ok(types.includes(t), path + ' JSON-LD has ' + t);
+    const post = ld['@graph'].find((n) => n['@type'] === 'BlogPosting');
+    assert.equal(post.datePublished, b.date); assert.equal(post.author.name, 'Tim Norris'); assert.equal(post.publisher.name, 'Sport Builds');
+    const app = ld['@graph'].find((n) => n['@type'] === 'WebApplication');
+    assert.equal(app.isAccessibleForFree, true); assert.equal(app.applicationCategory, 'SportsApplication'); assert.equal(app.offers.price, 0);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
+    assert.ok(faq.mainEntity.length >= 2 && faq.mainEntity.length <= 4);
+    const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
+    for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
+  }
+});
+
+t('SEO: sitemap URLs have matching canonicals and parseable JSON-LD; welcome stays noindex', () => {
+  const r = buildCopy(() => {});
+  const sm = r.read('sitemap.xml');
+  const locs = [...sm.matchAll(/<loc>(https:\/\/sportbuilds\.co[^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length >= 6, 'sitemap has home, archive, about, privacy and issue pages');
+  assert.ok(!locs.some((u) => /welcome|llms/.test(u)));
+  for (const loc of locs) {
+    const path = loc.replace('https://sportbuilds.co', '');
+    const file = path === '/' ? 'index.html' : path.slice(1) + 'index.html';
+    const html = r.read(file);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`), loc + ' canonical');
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(blocks.length >= 1, loc + ' has JSON-LD');
+    for (const m of blocks) JSON.parse(m[1]);
+  }
+  const welcome = r.read('welcome/index.html');
+  assert.match(welcome, /noindex, nofollow/); assert.doesNotMatch(welcome, /rel="canonical"/);
+});
+
+t('AEO: llms-full.txt is plain text, fact-only, and served as text/plain with llms.txt', () => {
+  const r = buildCopy(() => {});
+  const full = r.read('llms-full.txt');
+  assert.match(full, /^# Sport Builds: full fact sheet\n/);
+  assert.match(full, /Tim Norris is a developer from Northern Ireland/);
+  assert.match(full, /elite sport industry/);
+  assert.match(full, /https:\/\/nozza\.co\//);
+  for (const b of builds) {
+    assert.ok(full.includes(b.url), 'llms-full lists ' + b.url);
+    assert.ok(full.includes(b.repo), 'llms-full lists ' + b.repo);
+    assert.ok(full.includes(b.title), 'llms-full names ' + b.title);
+    if (b.sport) assert.ok(full.includes(b.sport), 'llms-full sport ' + b.sport);
+  }
+  assert.match(full, /Free to use/);
+  assert.match(full, /no account/);
+  assert.match(r.read('_headers'), /\n\/llms-full\.txt\n {2}Cache-Control: public, max-age=0, must-revalidate\n {2}Content-Type: text\/plain; charset=utf-8\n/);
+  assert.match(r.read('_headers'), /\n\/llms\.txt\n {2}Cache-Control: public, max-age=0, must-revalidate\n {2}Content-Type: text\/plain; charset=utf-8\n/);
+  const person = JSON.parse(r.read('index.html').match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((n) => n['@type'] === 'Person');
+  assert.deepEqual(person.sameAs, ['https://nozza.co/']);
+  assert.doesNotMatch(JSON.stringify(person), /github\.com\/norris1976"/);
+});
+
+t('SEO: archive, about, privacy and issue pages show breadcrumb nav matching BreadcrumbList', () => {
+  const r = buildCopy(() => {});
+  for (const p of ['archive/index.html', 'about/index.html', 'privacy/index.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) {
+    const html = r.read(p);
+    assert.match(html, /<nav class="crumbs" aria-label="Breadcrumb">/);
+    assert.match(html, /<a href="\/">Home<\/a>/);
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const crumbs = ld['@graph'].find((n) => n['@type'] === 'BreadcrumbList');
+    assert.ok(crumbs.itemListElement.length >= 2, p);
+    assert.equal(crumbs.itemListElement[0].item, 'https://sportbuilds.co/');
+  }
 });
 console.log(`\n${passed} passed`);

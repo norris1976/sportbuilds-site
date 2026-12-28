@@ -3,7 +3,7 @@
 The website for **Sport Builds**, Tim Norris's weekly newsletter where a different sports app is built with AI each week.
 Static, no runtime dependencies, no analytics, no cookies. Built to be hosted on **Cloudflare Pages**.
 
-Pages: Home (`/`), Archive (`/archive/`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt` and `llms.txt` (a plain-text summary for AI assistants and answer engines, built from `data/builds.json`).
+Pages: Home (`/`), Archive (`/archive/`), issue pages (`/issues/1-saturday-5k-pace-planner/`, `/issues/2-court-night/`, generated from `data/builds.json`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` (plain-text summaries for AI assistants and answer engines, built from `data/builds.json`).
 Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`); this site only links to them.
 
 ## How it works
@@ -12,7 +12,7 @@ Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`)
 
 ```bash
 npm run build     # writes dist/
-npm test          # 21 tests: data validation, design tokens (WCAG AA), fonts/CSP, add-a-week, Kit wiring, noindex, forbidden-content guard, llms.txt, JSON-LD/FAQ
+npm test          # tests: data validation, design tokens (WCAG AA), fonts/CSP, add-a-week, Kit wiring, noindex, forbidden-content guard, issue pages, breadcrumbs, canonicals, llms.txt, llms-full.txt, JSON-LD/FAQ
 npm run serve     # http://localhost:5174 (mimics Cloudflare Pages: /about/ -> about/index.html, custom 404)
 ```
 
@@ -23,7 +23,7 @@ HTTP 500, validation, JavaScript off) with every request to Kit intercepted, so 
 
 ## Add a week (one entry)
 
-Add one object to `data/builds.json` and push. The archive, the home page ("This week's build", "Recent builds" and the FAQ), `/welcome/`, `llms.txt`, the JSON-LD `ItemList` and the sitemap update on the next build.
+Add one object to `data/builds.json` and push. The archive, the home page ("This week's build", "Recent builds" and the FAQ), `/welcome/`, the issue page under `/issues/`, `llms.txt`, `llms-full.txt`, the JSON-LD `ItemList` and the sitemap update on the next build.
 
 ```json
 {
@@ -108,8 +108,10 @@ Site code: MIT (see `LICENSE`). Fonts (self-hosted, SIL OFL 1.1, licences in `pu
 
 ## SEO and answer engines (AEO)
 
-- `llms.txt` is generated at the site root on every build from `data/builds.json` and `site.config.mjs`.
+- Each build gets an indexable issue page at `/issues/<n>-<slug>/`, with a unique title and description, canonical URL, Open Graph/Twitter tags, a short "What is …?" summary, links to the live tool and source code, a short FAQ, a signup CTA, and JSON-LD (`BlogPosting`, `WebApplication`, `FAQPage`, `BreadcrumbList`).
+- `/archive/`, `/about/`, `/privacy/` and the issue pages show a breadcrumb trail and `BreadcrumbList` JSON-LD. Every indexable page has a self-referencing canonical. `/welcome/` stays `noindex` and out of the sitemap.
+- `llms.txt` and `llms-full.txt` are generated at the site root on every build from `data/builds.json` and `site.config.mjs`. `_headers` serves both as `text/plain`.
 - The home page carries JSON-LD (`WebSite`, `Organization`, `Person`, `ItemList` of every tool as a `WebApplication`, and `FAQPage`). The visible FAQ and the `FAQPage` data come from the same `FAQ` array in `build.mjs`.
-- `/about/` carries `ProfilePage` + `Person` (Tim Norris) JSON-LD, using only facts from the published bio.
+- `/about/` carries `ProfilePage` + `Person` (Tim Norris) JSON-LD, using only facts from the published bio. `Person.sameAs` lists only profiles already linked on the site (`https://nozza.co/`).
 - JSON-LD is an `<script type="application/ld+json">` data block, which browsers do not execute, so the `script-src 'self'` CSP is unchanged.
-- `sitemap.xml` `lastmod` comes from `PAGE_UPDATED` in `build.mjs`; update that date when you change a page. `/` and `/archive/` also move forward to the latest issue date.
+- `sitemap.xml` `lastmod` comes from `PAGE_UPDATED` in `build.mjs`; update that date when you change a page. `/` and `/archive/` also move forward to the latest issue date. Issue pages use the later of the page update date and the issue date.

@@ -5,7 +5,7 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--')); const fla
 const base = args[0].replace(/\/$/, ''), out = args[1], sfx = args[2] ?? '';
 const scheme = (flags.find((f) => f.startsWith('--theme=')) ?? '--theme=dark').split('=')[1];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--host-resolver-rules=MAP app.kit.com 127.0.0.1'] });
-const pages = [['home', '/'], ['archive', '/archive/'], ['about', '/about/'], ['welcome', '/welcome/'], ['privacy', '/privacy/']];
+const pages = [['home', '/'], ['archive', '/archive/'], ['about', '/about/'], ['welcome', '/welcome/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/']];
 async function shoot(page, path, file) {
   await page.goto(base + path, { waitUntil: 'networkidle' });
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))); await page.waitForTimeout(800);
