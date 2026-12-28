@@ -16,6 +16,7 @@ const fmtDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB'
 const host = (u) => new URL(u).host;
 const toolAddress = (u) => { const url = new URL(u); return url.pathname === '/' ? url.host : url.host + url.pathname; };
 const joinAnd = (items) => items.length <= 1 ? (items[0] ?? '') : items.length === 2 ? `${items[0]} and ${items[1]}` : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+const toolPlace = (u) => { const x = new URL(u); return x.host + (x.pathname && x.pathname !== '/' ? x.pathname.replace(/\/$/, '') : ''); };
 const kitConfigured = C.KIT_FORM_ID && C.KIT_FORM_ID !== 'REPLACE_ME' && /^\d+$/.test(C.KIT_FORM_ID);
 
 // Logo: inline lockup in the header (currentColor), mark tile as the favicon. Both come from docs/logo-options/option-<LOGO_OPTION>*.svg.
@@ -116,7 +117,7 @@ function buildCard(b, { featured = false, heading = 'h3', label = '' } = {}) {
   <p class="pitch">${esc(b.description)}</p>
   ${tagList(b)}
   <div class="links">
-    <a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a>
+    <a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(toolPlace(b.url))}, opens in a new tab)</span></a>
     <a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a>
     <a class="btn" href="${esc(b.pagePath)}">Read the issue</a>
   </div>
@@ -317,7 +318,7 @@ pages['/'] = layout({
     <div class="cta"><a class="btn primary" href="#subscribe">Get the weekly build</a><a class="btn ghost" href="/archive/">Browse all builds</a></div>
   </div>
 ${im ? `  <figure class="preview">
-    <div class="shot-desktop"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>${esc(host(latest.url))}</span></div><img src="${esc(im.desktop.src)}" width="${im.desktop.width}" height="${im.desktop.height}" alt="${esc(im.desktop.alt)}" fetchpriority="high" decoding="async"></div>
+    <div class="shot-desktop"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>${esc(toolPlace(latest.url))}</span></div><img src="${esc(im.desktop.src)}" width="${im.desktop.width}" height="${im.desktop.height}" alt="${esc(im.desktop.alt)}" fetchpriority="high" decoding="async"></div>
     <img class="shot-phone" src="${esc(im.phone.src)}" width="${im.phone.width}" height="${im.phone.height}" alt="${esc(im.phone.alt)}" decoding="async">
     <figcaption>Latest build, issue ${latest.issue}: ${esc(latest.title)}. <a href="${esc(latest.pagePath)}">Read the issue</a> · <a href="${esc(latest.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (opens in a new tab)</span></a></figcaption>
   </figure>` : ''}
@@ -373,7 +374,7 @@ pages['/welcome/'] = layout({
   <p>${builds.length === 1 ? 'One tool is' : `${builds.length} tools are`} live so far. Each one is free to use, runs in your browser and has open source code.</p>
   <ul class="welcome-tools">${byIssue.map((b) => `<li><h3><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a> <span class="badge">Issue ${b.issue}</span></h3>
     <p>${esc(b.description)}</p>
-    <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open ${esc(b.title)} <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a></p>
+    <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open ${esc(b.title)} <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(toolPlace(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" rel="noopener">Source code</a></p>
     ${b.fallbackUrl ? `<p class="mirror">Also at <a href="${esc(b.fallbackUrl)}" rel="noopener">${esc(host(b.fallbackUrl))}</a>.</p>` : ''}</li>`).join('\n  ')}</ul>
 </section>
 <section class="card prose" aria-labelledby="w-next"><h2 id="w-next">What to expect</h2>
@@ -459,10 +460,10 @@ pages['/privacy/'] = layout({
     <li>I keep your subscriber details until you unsubscribe. If you want them deleted, email me and I will delete them.</li>
   </ul>
   <h2>The tools</h2>
-  <p>Each weekly tool runs entirely in your browser, at its own page on sportbuilds.co or its own subdomain, and each one should say what it does with your input.</p>
+  <p>Each weekly tool runs entirely in your browser, at its own page on sportbuilds.co, and each one should say what it does with your input.</p>
   <ul>
-    <li><strong>Saturday 5K Pace Planner</strong> (5k.sportbuilds.co) works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies, saves nothing on your device between visits, and loads nothing from other websites.</li>
-    <li><strong>Court Night</strong> (court.sportbuilds.co) also works entirely in your browser: what you type is not sent to me or to anyone else, and it has no account, no analytics and no cookies. Unlike the planner, it does save the current night (the player names, pairings and scores) in your browser&rsquo;s local storage on your device, so a refresh does not lose it. I never receive it. You can remove it with &ldquo;Clear saved night&rdquo; in the tool, or by clearing this site&rsquo;s data in your browser.</li>
+    <li><strong>Saturday 5K Pace Planner</strong> (<a href="/5k/">sportbuilds.co/5k/</a>) works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies, saves nothing on your device between visits, and loads nothing from other websites. It used to live at 5k.sportbuilds.co; nothing was saved there between visits.</li>
+    <li><strong>Court Night</strong> (<a href="/court-night/">sportbuilds.co/court-night/</a>) also works entirely in your browser: what you type is not sent to me or to anyone else, and it has no account, no analytics and no cookies. Unlike the planner, it does save the current night (the player names, pairings and scores) in your browser&rsquo;s local storage on your device, so a refresh does not lose it. I never receive it. You can remove it with &ldquo;Clear saved night&rdquo; in the tool, or by clearing this site&rsquo;s data in your browser. A night saved on the old address, court.sportbuilds.co, does not carry over to sportbuilds.co, because browsers keep local storage separately for each site.</li>
     <li>The <strong>five-a-side</strong> tool saves the player list, ratings, goalkeeper marks, team count, team size and the shuffle seed. All of it stays in this browser&rsquo;s localStorage only, and &ldquo;Clear saved data&rdquo; removes it.</li>
     <li>If you press &ldquo;Copy as text&rdquo; the result goes to your clipboard, and &ldquo;Download PNG card&rdquo; saves an image to your device. Both happen only when you press them. In Court Night, &ldquo;Copy snapshot link&rdquo; puts the standings, including the names, inside the link itself; anyone you send the link to can read them.</li>
   </ul>
@@ -481,6 +482,8 @@ pages['/privacy/'] = layout({
   jsonLd: { '@context': 'https://schema.org', '@graph': [crumbLd(privacyCrumbs)] },
 });
 sitemap.push('/privacy/');
+sitemap.push('/5k/');
+sitemap.push('/court-night/');
 
 // ── Issue pages (indexable write-ups, one per builds.json entry) ─────────
 for (const b of byIssue) {
@@ -501,7 +504,7 @@ ${shots}
   <h2 id="built-${b.issue}">What I built</h2>
   <ul>${notes.built.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
   <p>${esc(notes.access)}</p>
-  <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" target="_blank" rel="noopener">Source code on GitHub <span class="sr-only">(opens in a new tab)</span></a></p>
+  <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(toolPlace(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" target="_blank" rel="noopener">Source code on GitHub <span class="sr-only">(opens in a new tab)</span></a></p>
 </section>
 <section class="card prose" aria-labelledby="privacy-${b.issue}">
   <h2 id="privacy-${b.issue}">Privacy notes</h2>
@@ -546,6 +549,9 @@ mkdirSync(OUT, { recursive: true });
 cpSync('public', OUT, { recursive: true });
 // Issue 3 tool: served at /five-a-side/.
 cpSync('apps/five-a-side', join(OUT, 'five-a-side'), { recursive: true });
+cpSync('apps/5k', join(OUT, '5k'), { recursive: true });
+rmSync(join(OUT, '5k/data'), { recursive: true, force: true }); // age-grade source tables stay in the repo for tests, not in the published app
+cpSync('apps/court-night', join(OUT, 'court-night'), { recursive: true });
 {
   const fasPath = join(OUT, 'five-a-side/index.html');
   const fasHtml = readFileSync(fasPath, 'utf8');
@@ -560,7 +566,7 @@ for (const [path, html] of Object.entries(pages)) {
 }
 writeFileSync(join(OUT, '404.html'), p404);
 // lastmod per page: the date that page's content last changed (update the entry when you change a page).
-const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28', '/five-a-side/': '2026-12-28' };
+const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28', '/five-a-side/': '2026-12-28', '/5k/': '2026-12-28', '/court-night/': '2026-12-28' };
 // Pages that list the builds also move forward when a newer issue is added.
 const LISTS_BUILDS = new Set(['/', '/archive/']);
 const lastmodFor = (p) => {
@@ -662,6 +668,10 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.
   const fas = join(OUT, 'five-a-side/index.html');
   if (!existsSync(fas)) throw new Error('five-a-side page missing from output');
 }
+{
+  if (!existsSync(join(OUT, '5k/index.html'))) throw new Error('5k page missing from output');
+  if (!existsSync(join(OUT, 'court-night/index.html'))) throw new Error('court-night page missing from output');
+}
 // Cloudflare Pages reads _headers. `Cache-Control: no-transform` on /* stops Cloudflare injecting its Web Analytics beacon (the privacy page promises no analytics); Pages merges it with the per-path Cache-Control values. connect-src allows ONLY Kit's form endpoint (used when the visitor presses
 // the subscribe button); nothing else can be fetched. form-action allows only Kit for the no-JavaScript POST.
 const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://app.kit.com; form-action 'self' https://app.kit.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`;
@@ -670,5 +680,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/5k\n  Cache-Control: public, max-age=0, must-revalidate\n\n/5k/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/5k/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/court-night\n  Cache-Control: public, max-age=0, must-revalidate\n\n/court-night/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/court-night/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

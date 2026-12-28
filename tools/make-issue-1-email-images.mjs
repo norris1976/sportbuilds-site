@@ -2,7 +2,7 @@
 // Usage: node tools/make-issue-1-email-images.mjs [plannerUrl]   (needs google-chrome, playwright-core, python3 + Pillow)
 import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
-const url = process.argv[2] ?? 'https://5k.sportbuilds.co/';
+const url = process.argv[2] ?? 'https://sportbuilds.co/5k/';
 const tmp = process.env.TMP_DIR ?? '/tmp/issue-1-shots';
 execFileSync('mkdir', ['-p', tmp, 'public/assets/issue-1']);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });

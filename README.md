@@ -4,7 +4,11 @@ The website for **Sport Builds**, Tim Norris's weekly newsletter where a differe
 Static, no runtime dependencies, no analytics, no cookies. Built to be hosted on **Cloudflare Pages**.
 
 Pages: Home (`/`), Archive (`/archive/`), issue pages (`/issues/1-saturday-5k-pace-planner/`, `/issues/2-court-night/`, `/issues/3-five-a-side-team-picker/`, generated from `data/builds.json`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` (plain-text summaries for AI assistants and answer engines, built from `data/builds.json`).
-Each week's tool lives on its **own address**: issues 1 and 2 on their own subdomains (issue 1 is `5k.sportbuilds.co`), and issue 3, the Five-a-side Team Picker, at `/five-a-side/` (`apps/five-a-side/`).
+Each week's tool lives in this repo and is served from a sportbuilds.co folder:
+- Saturday 5K Pace Planner: `/5k/` (`apps/5k/`), source also at https://github.com/norris1976/saturday-5k-pace-planner
+- Court Night: `/court-night/` (`apps/court-night/`), source also at https://github.com/norris1976/court-night
+- Five-a-side Team Picker: `/five-a-side/` (`apps/five-a-side/`)
+`/5k/`, `/court-night/` and `/five-a-side/` are indexable and listed in the sitemap. Ready-to-deploy Cloudflare Pages redirect bundles for the old subdomains are in `redirects/5k/` and `redirects/court-night/` (`_redirects` 301s every path to the new folder; query strings are preserved because the destination has no query string of its own). Each bundle also has a fallback `index.html` whose `/redirect.js` keeps path, query and hash, including Court Night `#s=` snapshot links.
 
 ## How it works
 
@@ -12,7 +16,7 @@ Each week's tool lives on its **own address**: issues 1 and 2 on their own subdo
 
 ```bash
 npm run build     # writes dist/
-npm test          # site tests in test/run.mjs plus the Five-a-side balancer in test/five-a-side.test.mjs
+npm test          # site tests in test/run.mjs, Five-a-side balancer, 5K planner tests, Court Night tests
 npm run serve     # http://localhost:5174 (mimics Cloudflare Pages: /about/ -> about/index.html, custom 404)
 ```
 
@@ -31,14 +35,14 @@ Add one object to `data/builds.json` and push. The archive, the home page ("This
   "title": "Name of the tool",
   "description": "One line on what it does.",
   "date": "2026-11-02",
-  "url": "https://two.sportbuilds.co",
+  "url": "https://sportbuilds.co/two/",
   "repo": "https://github.com/norris1976/the-repo",
   "tags": ["cycling", "training"]
 }
 ```
 
 - `issue` is unique; the highest issue number is treated as the latest. Order in the file does not matter.
-- `url` is the canonical link (the tool's own subdomain). Optional `fallbackUrl` shows an "Also available at" line, handy while DNS or a certificate is still settling. Remove it once not needed (issue 1 no longer needs one; the planner's Vercel alias `saturday-5k-pace-planner.vercel.app` still works as an alternate).
+- `url` is the canonical link (the tool's page on sportbuilds.co, for example `https://sportbuilds.co/5k/`). Optional `fallbackUrl` shows an "Also available at" line, handy while DNS or a certificate is still settling.
 - `/welcome/` lists every live tool, oldest first, with links to each tool and its source code, plus what to expect from the weekly builds and a link to the archive. (`WELCOME_ISSUE` in `site.config.mjs` is no longer used.)
 
 ## Subscribe form (Kit)
