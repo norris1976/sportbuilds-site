@@ -279,7 +279,7 @@ t('freshness: welcome lists every live tool and links the archive; archive and a
   assert.match(r.read('index.html'), /id="subscribe"/);
   const sm = r.read('sitemap.xml');
   for (const p of ['/', '/archive/', '/about/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-28</lastmod>`), p + ' lastmod');
-  assert.ok(sm.includes('<loc>https://sportbuilds.co/privacy/</loc><lastmod>2026-10-26</lastmod>'), 'privacy lastmod stays 2026-10-26');
+  assert.ok(sm.includes('<loc>https://sportbuilds.co/privacy/</loc><lastmod>2026-12-28</lastmod>'), 'privacy lastmod');
   assert.doesNotMatch(sm, /welcome|llms/);
 });
 
