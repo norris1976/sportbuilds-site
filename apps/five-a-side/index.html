@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five-a-side Team Picker: balanced teams for small-sided football</title>
+<meta name="description" content="Paste who turned up and get balanced five-a-side teams. Optional skill ratings, keepers spread across teams, WhatsApp copy. Free, no login.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://sportbuilds.co/five-a-side/">
+<meta name="theme-color" content="#f5f2ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sport Builds">
+<meta property="og:title" content="Five-a-side Team Picker: balanced teams for small-sided football">
+<meta property="og:description" content="Paste who turned up and get balanced five-a-side teams. Optional skill ratings, keepers spread across teams, WhatsApp copy. Free, no login.">
+<meta property="og:url" content="https://sportbuilds.co/five-a-side/">
+<meta property="og:image" content="https://sportbuilds.co/five-a-side/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Five-a-side Team Picker from Sport Builds: paste the players, get balanced teams">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/five-a-side/app.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://sportbuilds.co/five-a-side/#app",
+      "name": "Five-a-side Team Picker",
+      "url": "https://sportbuilds.co/five-a-side/",
+      "description": "A free tool for the weekly five-a-side organiser. Paste the players who turned up, optionally rate them from 1 to 5 and mark goalkeepers, then get balanced teams you can copy into WhatsApp.",
+      "applicationCategory": "SportsApplication",
+      "operatingSystem": "Any (runs in a web browser)",
+      "browserRequirements": "Requires JavaScript",
+      "inLanguage": "en-GB",
+      "image": "https://sportbuilds.co/five-a-side/og.png",
+      "isAccessibleForFree": true,
+      "genre": "Football",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+      "creator": { "@type": "Person", "name": "Tim Norris" },
+      "publisher": { "@type": "Organization", "name": "Sport Builds", "url": "https://sportbuilds.co/" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://sportbuilds.co/five-a-side/#faq",
+      "url": "https://sportbuilds.co/five-a-side/",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How does it balance teams?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each player has a rating from 1 to 5. Leave a rating at 3 if you do not want to rank anyone. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data stored?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The last player list, ratings, keeper marks and team settings are saved in this browser's local storage on this device only, so a refresh does not lose them. Nothing is sent to Sport Builds or anyone else. Use Clear saved data to remove it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is free, needs no login, and works in the browser once the page has loaded. There are no cookies and no analytics."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if we have an odd number of players?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Teams are filled as evenly as the team size allows. If there are more players than places, the extras sit out, and outfield players sit before goalkeepers where it can. If the numbers do not divide equally, one team may have one extra player."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I copy the teams into WhatsApp?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Copy for WhatsApp puts a plain-text list on the clipboard, with bib colours such as Bibs and Non-bibs, each team's total and average rating, and the difference between teams."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="fas-body">
+<a class="skip" href="#main">Skip to the tool</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Sport Builds, home"><!--LOGO--></a>
+    <nav aria-label="Main"><ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/#subscribe">Subscribe</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main id="main">
+<section class="hero slim"><div class="wrap">
+  <p class="eyebrow">Issue 3 draft · Football</p>
+  <h1>Five-a-side <span class="hl">Team Picker</span></h1>
+  <p class="lede">Paste the players who turned up and get balanced teams for five-a-side or other small-sided football. Optional skill ratings, keepers spread across teams, and a WhatsApp copy. Free, no login.</p>
+  <p class="draft-note" role="note">Draft: this page is not launched yet. It is hidden from search and from the Sport Builds homepage until it is approved.</p>
+</div></section>
+
+<div class="wrap fas-stack">
+  <noscript><p class="card">The Five-a-side Team Picker needs JavaScript. It still runs entirely in your browser and sends nothing anywhere.</p></noscript>
+
+  <form id="picker" class="card fas-form" novalidate autocomplete="off">
+    <h2>Who turned up</h2>
+    <label for="names">Players, one per line
+      <textarea id="names" name="names" rows="8" maxlength="2000" spellcheck="false" placeholder="Alex&#10;Sam&#10;Jordan" aria-describedby="names-help"></textarea>
+    </label>
+    <p id="names-help" class="hint">Paste a WhatsApp list or type the names. Blank lines are ignored. Up to 44 players.</p>
+    <div class="fas-actions">
+      <button type="button" class="btn" id="apply-names">Use this list</button>
+      <button type="button" class="btn ghost" id="example">Try an example list</button>
+    </div>
+    <p class="hint">The example uses invented first names.</p>
+
+    <div id="player-editor" hidden>
+      <h3>Ratings and keepers</h3>
+      <p class="hint" id="rating-help">Ratings are optional. Leave a rating at 3 if you do not want to rank anyone. Tick GK for a goalkeeper.</p>
+      <ul id="player-rows" class="player-rows" aria-describedby="rating-help"></ul>
+    </div>
+
+    <div class="fas-grid">
+      <label for="team-count">Number of teams
+        <select id="team-count" name="teamCount">
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+      <label for="team-size">Team size
+        <input id="team-size" name="teamSize" type="number" inputmode="numeric" min="1" max="11" value="5" aria-describedby="team-size-help">
+      </label>
+      <p id="team-size-help" class="hint">Team size must be from 1 to 11. Two teams of five is the usual five-a-side split.</p>
+      <p id="team-size-msg" class="msg error" role="alert" hidden></p>
+    </div>
+
+    <div id="form-msg" class="msg error" role="alert" hidden></div>
+    <div class="fas-actions">
+      <button type="submit" class="btn primary" id="generate">Pick teams</button>
+      <button type="button" class="btn" id="reshuffle" disabled>Reshuffle</button>
+    </div>
+  </form>
+
+  <section class="card" id="results" hidden aria-labelledby="results-h">
+    <h2 id="results-h">Teams</h2>
+    <p id="results-live" class="hint" aria-live="polite"></p>
+    <div id="team-cards" class="team-grid"></div>
+    <p id="diff-line" class="diff-line"></p>
+    <div class="fas-actions">
+      <button type="button" class="btn primary" id="copy-wa">Copy for WhatsApp</button>
+    </div>
+    <p id="copy-status" class="hint" role="status" aria-live="polite"></p>
+    <label for="wa-text" class="sr-only">Teams as plain text</label>
+    <textarea id="wa-text" class="wa-text" readonly rows="12"></textarea>
+  </section>
+
+  <section class="card" aria-labelledby="data-h">
+    <h2 id="data-h">Saved on this device</h2>
+    <p>The last player list, ratings, keeper marks and team settings stay in this browser’s local storage only. They are not sent to me or anyone else. After the page has loaded, picking teams does not need a network.</p>
+    <button type="button" class="btn" id="clear-data">Clear saved data</button>
+    <p id="clear-status" class="hint" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card prose" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ul>
+      <li>Type or paste one name per line, then set a rating from 1 to 5 if you want, and mark goalkeepers.</li>
+      <li>Choose 2 to 4 teams and a team size. Two teams of five is the usual five-a-side split.</li>
+      <li>The picker spreads keepers one per team where it can, then balances the total ratings. Reshuffle asks for another fair split.</li>
+      <li>Copy for WhatsApp uses bib colours: Bibs and Non-bibs for two teams, then Blue bibs and Yellow bibs if you need more.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="faq">
+    <h2 id="faq">About this tool: quick questions</h2>
+    <dl class="faq">
+      <dt>How does it balance teams?</dt>
+      <dd>Each player has a rating from 1 to 5. Leave a rating at 3 if you do not want to rank anyone. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently.</dd>
+      <dt>Is my data stored?</dt>
+      <dd>The last player list, ratings, keeper marks and team settings are saved in this browser's local storage on this device only, so a refresh does not lose them. Nothing is sent to Sport Builds or anyone else. Use Clear saved data to remove it.</dd>
+      <dt>Do I need an account?</dt>
+      <dd>No. It is free, needs no login, and works in the browser once the page has loaded. There are no cookies and no analytics.</dd>
+      <dt>What if we have an odd number of players?</dt>
+      <dd>Teams are filled as evenly as the team size allows. If there are more players than places, the extras sit out, and outfield players sit before goalkeepers where it can. If the numbers do not divide equally, one team may have one extra player.</dd>
+      <dt>Can I copy the teams into WhatsApp?</dt>
+      <dd>Yes. Copy for WhatsApp puts a plain-text list on the clipboard, with bib colours such as Bibs and Non-bibs, each team's total and average rating, and the difference between teams.</dd>
+    </dl>
+  </section>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>A Sport Builds draft tool by Tim Norris.</p>
+    <nav aria-label="Footer"><ul>
+      <li><a href="/">Sport Builds</a></li>
+      <li><a href="/#subscribe">Get the weekly build</a></li>
+      <li><a href="/privacy/">Privacy</a></li>
+    </ul></nav>
+    <p class="built-by"><a href="https://nozza.co" rel="noopener">Built by Tim @ Nozza.co</a></p>
+  </div>
+</footer>
+<script type="module" src="/five-a-side/app.js"></script>
+</body>
+</html>

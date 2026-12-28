@@ -405,7 +405,7 @@ sitemap.push('/about/');
 // ── Privacy ─────────────────────────────────────────────────────────────
 // Real privacy page (first person, plain English). Facts checked on 26 Oct 2026: the built HTML has one same-origin script and no cookies;
 // CSP script-src 'self'; the planner's code has no fetch/XHR/beacon/storage/cookies (connect-src 'none'); Kit's and Cloudflare's policy pages return 200.
-const PRIVACY_UPDATED = '26 October 2026';
+const PRIVACY_UPDATED = '28 December 2026';
 const privacyCrumbs = crumbsFor({ name: 'Privacy', path: '/privacy/' });
 pages['/privacy/'] = layout({
   path: '/privacy/', title: 'Privacy',
@@ -437,10 +437,11 @@ pages['/privacy/'] = layout({
     <li>I keep your subscriber details until you unsubscribe. If you want them deleted, email me and I will delete them.</li>
   </ul>
   <h2>The tools</h2>
-  <p>Each weekly tool is a separate website with its own address, and each one should say what it does with your input.</p>
+  <p>Each weekly tool runs entirely in your browser, at its own page on sportbuilds.co or its own subdomain, and each one should say what it does with your input.</p>
   <ul>
     <li><strong>Saturday 5K Pace Planner</strong> (5k.sportbuilds.co) works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies, saves nothing on your device between visits, and loads nothing from other websites.</li>
     <li><strong>Court Night</strong> (court.sportbuilds.co) also works entirely in your browser: what you type is not sent to me or to anyone else, and it has no account, no analytics and no cookies. Unlike the planner, it does save the current night (the player names, pairings and scores) in your browser&rsquo;s local storage on your device, so a refresh does not lose it. I never receive it. You can remove it with &ldquo;Clear saved night&rdquo; in the tool, or by clearing this site&rsquo;s data in your browser.</li>
+    <li>The <strong>five-a-side</strong> tool saves the player list, ratings, goalkeeper marks, team count, team size and the shuffle seed. All of it stays in this browser&rsquo;s localStorage only, and &ldquo;Clear saved data&rdquo; removes it.</li>
     <li>If you press &ldquo;Copy as text&rdquo; the result goes to your clipboard, and &ldquo;Download PNG card&rdquo; saves an image to your device. Both happen only when you press them. In Court Night, &ldquo;Copy snapshot link&rdquo; puts the standings, including the names, inside the link itself; anyone you send the link to can read them.</li>
   </ul>
   <h2>Emailing me</h2>
@@ -520,6 +521,14 @@ const p404 = layout({
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync('public', OUT, { recursive: true });
+// Draft Issue 3 tool: served at /five-a-side/ but kept out of the sitemap, llms.txt, home and archive until launch.
+cpSync('apps/five-a-side', join(OUT, 'five-a-side'), { recursive: true });
+{
+  const fasPath = join(OUT, 'five-a-side/index.html');
+  const fasHtml = readFileSync(fasPath, 'utf8');
+  if (!fasHtml.includes('<!--LOGO-->')) throw new Error('five-a-side page is missing the logo placeholder');
+  writeFileSync(fasPath, fasHtml.replace('<!--LOGO-->', logoSvg));
+}
 renameSync(join(OUT, 'apple-touch-icon.png'), join(OUT, 'assets/apple-touch-icon.png'));
 writeFileSync(join(OUT, 'assets/favicon.svg'), readFileSync(`docs/logo-options/option-${C.LOGO_OPTION}-mark.svg`, 'utf8'));
 for (const [path, html] of Object.entries(pages)) {
@@ -528,7 +537,7 @@ for (const [path, html] of Object.entries(pages)) {
 }
 writeFileSync(join(OUT, '404.html'), p404);
 // lastmod per page: the date that page's content last changed (update the entry when you change a page).
-const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-10-26' };
+const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28' };
 // Pages that list the builds also move forward when a newer issue is added.
 const LISTS_BUILDS = new Set(['/', '/archive/']);
 const lastmodFor = (p) => {
@@ -625,6 +634,11 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.
   const unhashed = walk(join(OUT, 'assets')).filter((f) => !isStable(f)).filter((f) => !/\.[0-9a-f]{10}\.[a-z0-9]+$/.test(f));
   if (unhashed.length) throw new Error('unfingerprinted assets: ' + unhashed.join(', '));
 }
+// Five-a-side draft assets keep stable names under /five-a-side/ (the page is noindex). HTML still revalidates.
+{
+  const fas = join(OUT, 'five-a-side/index.html');
+  if (!existsSync(fas)) throw new Error('five-a-side draft page missing from output');
+}
 // Cloudflare Pages reads _headers. `Cache-Control: no-transform` on /* stops Cloudflare injecting its Web Analytics beacon (the privacy page promises no analytics); Pages merges it with the per-path Cache-Control values. connect-src allows ONLY Kit's form endpoint (used when the visitor presses
 // the subscribe button); nothing else can be fetched. form-action allows only Kit for the no-JavaScript POST.
 const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://app.kit.com; form-action 'self' https://app.kit.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`;
@@ -633,5 +647,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side\n  X-Robots-Tag: noindex, nofollow\n\n/five-a-side/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

@@ -30,7 +30,7 @@ t('data: issue 1 is the Saturday 5K Pace Planner on its own subdomain', () => {
 
 function buildCopy(mutate) {
   const dir = mkdtempSync(join(tmpdir(), 'sbtest-'));
-  for (const f of ['build.mjs', 'site.config.mjs', 'data', 'public', 'docs/logo-options']) cpSync(f, join(dir, f), { recursive: true, filter: (s) => !s.endsWith('.png') || !s.includes('logo-options') });
+  for (const f of ['build.mjs', 'site.config.mjs', 'data', 'public', 'docs/logo-options', 'apps']) cpSync(f, join(dir, f), { recursive: true, filter: (s) => !s.endsWith('.png') || !s.includes('logo-options') });
   mutate(dir);
   const out = execFileSync('node', ['build.mjs'], { cwd: dir }).toString();
   return { dir, out, read: (p) => readFileSync(join(dir, 'dist', p), 'utf8') };
@@ -82,7 +82,7 @@ t('contact address is set and the form/contact placeholders are gone; About has 
   const r = buildCopy(() => {});
   assert.match(r.read('about/index.html'), /mailto:hello@sportbuilds\.co/); assert.match(r.read('privacy/index.html'), /mailto:hello@sportbuilds\.co/);
   assert.doesNotMatch(r.read('about/index.html') + r.read('privacy/index.html') + r.read('index.html'), /contact address to be confirmed|paste Kit|Kit form is not connected/);
-  { const ab = r.read('about/index.html'); assert.doesNotMatch(ab, /PLACEHOLDER|placeholder/); assert.match(ab, /I&rsquo;m Tim, a developer from Northern Ireland\. I spent years building software, some of it in the elite sport industry, and now build with AI\./); assert.match(ab, /href="https:\/\/nozza\.co\/" rel="noopener">Nozza\.co<\/a>/); assert.doesNotMatch(ab, /vibe/i); } const pv = r.read('privacy/index.html'); assert.doesNotMatch(pv, /PLACEHOLDER|Placeholder|placeholder/); assert.match(pv, /Last updated: 26 October 2026/);
+  { const ab = r.read('about/index.html'); assert.doesNotMatch(ab, /PLACEHOLDER|placeholder/); assert.match(ab, /I&rsquo;m Tim, a developer from Northern Ireland\. I spent years building software, some of it in the elite sport industry, and now build with AI\./); assert.match(ab, /href="https:\/\/nozza\.co\/" rel="noopener">Nozza\.co<\/a>/); assert.doesNotMatch(ab, /vibe/i); } const pv = r.read('privacy/index.html'); assert.doesNotMatch(pv, /PLACEHOLDER|Placeholder|placeholder/); assert.match(pv, /Last updated: 28 December 2026/); assert.match(pv, /five-a-side<\/strong> tool saves the player list, ratings, goalkeeper marks, team count, team size and the shuffle seed/); assert.match(pv, /All of it stays in this browser&rsquo;s localStorage only/); assert.match(pv, /Clear saved data/); assert.match(pv, /at its own page on sportbuilds\.co or its own subdomain/); assert.doesNotMatch(pv, /separate website with its own address/);
   for (const u of ['https://www.cloudflare.com/privacypolicy/', 'https://kit.com/privacy', 'https://ico.org.uk/make-a-complaint/']) assert.ok(pv.includes(`href="${u}" rel="noopener"`), u);
   assert.doesNotMatch(pv, /vibe/i); assert.match(pv, /no cookies/); assert.match(pv, /Data Privacy Framework/);
 });
@@ -192,6 +192,38 @@ t('welcome is noindex and not in the sitemap; others are indexable', () => {
   assert.match(r.read('_headers'), /\/welcome[\s\S]*X-Robots-Tag: noindex/);
 });
 
+t('five-a-side draft is built, noindex, canonical, and kept out of sitemap, llms.txt, home and archive', () => {
+  const r = buildCopy(() => {});
+  const html = r.read('five-a-side/index.html');
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(html, /<a class="brand"[^>]*aria-label="Sport Builds, home"><svg[^>]*class="logo"/);
+  assert.match(html, /Leave a rating at 3 if you do not want to rank anyone/);
+  assert.doesNotMatch(html, /leave the rating blank/i);
+  assert.match(readFileSync('apps/five-a-side/app.css', 'utf8'), /\.gk-label \{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/sportbuilds\.co\/five-a-side\/">/);
+  assert.match(html, /Five-a-side Team Picker/);
+  assert.match(html, /href="\/#subscribe"/);
+  assert.match(html, /href="\/"/);
+  assert.doesNotMatch(r.read('sitemap.xml'), /five-a-side/);
+  assert.doesNotMatch(r.read('llms.txt'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('llms-full.txt'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('index.html'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('archive/index.html'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('issues/1-saturday-5k-pace-planner/index.html'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('issues/2-court-night/index.html'), /five-a-side|Five-a-side/);
+  assert.match(r.read('_headers'), /\/five-a-side\n {2}X-Robots-Tag: noindex, nofollow/);
+  assert.match(r.read('_headers'), /\/five-a-side\/\*\n {2}X-Robots-Tag: noindex, nofollow/);
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.equal(ld.length, 1);
+  const types = ld[0]['@graph'].map((n) => n['@type']);
+  assert.ok(types.includes('WebApplication')); assert.ok(types.includes('FAQPage'));
+  const faq = ld[0]['@graph'].find((n) => n['@type'] === 'FAQPage');
+  const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
+  for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), q.name); assert.ok(visible.includes(q.acceptedAnswer.text), q.name); }
+  assert.match(html, /og:image" content="https:\/\/sportbuilds\.co\/five-a-side\/og\.png"/);
+  assert.ok(r.read('five-a-side/og.png').length > 1000);
+});
+
 t('guard: no forbidden terms (brand/employer) anywhere in the repo', () => {
   const bad = new RegExp(['park\\s?run', 'stat' + 'sports', 'stats' + 'ports'].join('|'), 'i');
   const walk = (d) => readdirSync(d).flatMap((f) => { if (['.git', 'node_modules', 'dist'].includes(f)) return []; const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -200,7 +232,7 @@ t('guard: no forbidden terms (brand/employer) anywhere in the repo', () => {
 
 t('built pages make no external references except outbound <a> links', () => {
   const r = buildCopy(() => {});
-  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html']) {
+  for (const p of ['index.html', 'archive/index.html', 'welcome/index.html', 'about/index.html', 'privacy/index.html', '404.html', 'issues/1-saturday-5k-pace-planner/index.html', 'issues/2-court-night/index.html', 'five-a-side/index.html']) {
     const html = r.read(p);
     assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+(src|href)="https?:\/\/(?!sportbuilds\.co)/, p + ' loads an external resource');
     assert.doesNotMatch(html, /\sstyle="/, p + ' has an inline style attribute (blocked by CSP)');
@@ -247,7 +279,7 @@ t('freshness: welcome lists every live tool and links the archive; archive and a
   assert.match(r.read('index.html'), /id="subscribe"/);
   const sm = r.read('sitemap.xml');
   for (const p of ['/', '/archive/', '/about/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-28</lastmod>`), p + ' lastmod');
-  assert.ok(sm.includes('<loc>https://sportbuilds.co/privacy/</loc><lastmod>2026-10-26</lastmod>'), 'privacy lastmod stays 2026-10-26');
+  assert.ok(sm.includes('<loc>https://sportbuilds.co/privacy/</loc><lastmod>2026-12-28</lastmod>'), 'privacy lastmod');
   assert.doesNotMatch(sm, /welcome|llms/);
 });
 

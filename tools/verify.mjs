@@ -10,7 +10,7 @@ const base = (process.argv[2] ?? 'http://localhost:5174').replace(/\/$/, '');
 const out = process.argv[3] ?? 'docs/screenshots';
 const tag = process.argv[4] ?? 'v1';
 mkdirSync(out, { recursive: true });
-const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/'], ['404', '/does-not-exist/']];
+const pages = [['home', '/'], ['archive', '/archive/'], ['welcome', '/welcome/'], ['about', '/about/'], ['privacy', '/privacy/'], ['issue-1', '/issues/1-saturday-5k-pace-planner/'], ['issue-2', '/issues/2-court-night/'], ['five', '/five-a-side/'], ['404', '/does-not-exist/']];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--host-resolver-rules=MAP app.kit.com 127.0.0.1'] });
 const problems = []; const seenInternal = new Set(); const externalLinks = new Set();
 const log = (...a) => console.log(...a);
@@ -36,6 +36,7 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
       links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
       unlabelled: [...document.querySelectorAll('input:not([type=hidden])')].filter((i) => !i.labels?.length && !i.getAttribute('aria-label')).length,
       smallTargets: [...document.querySelectorAll('a.btn, button, nav a')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 44; }).length,
+      brandLogo: !!document.querySelector('a.brand svg.logo'),
     }));
     if (info.lang !== 'en-GB') errs.push('lang is ' + info.lang);
     if (info.h1 !== 1) errs.push('h1 count ' + info.h1);
@@ -45,10 +46,15 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
     if (info.unlabelled) errs.push('unlabelled inputs');
     if (info.smallTargets) errs.push(info.smallTargets + ' tap targets under 44px');
     if (info.desc.length < (name === '404' ? 20 : 40) || info.desc.length > 200) errs.push('description length ' + info.desc.length);
-    if (['welcome', '404'].includes(name)) { if (!/noindex/.test(info.robots)) errs.push('missing noindex'); }
+    if (['welcome', '404', 'five'].includes(name)) { if (!/noindex/.test(info.robots)) errs.push('missing noindex'); }
     else { if (info.canonical !== 'https://sportbuilds.co' + path) errs.push('canonical mismatch: ' + info.canonical); if (/noindex/.test(info.robots)) errs.push('unexpected noindex'); }
     if (['archive', 'about', 'privacy', 'issue-1', 'issue-2'].includes(name) && !(await page.locator('nav.crumbs[aria-label="Breadcrumb"]').count())) errs.push('missing breadcrumb nav');
-    if (!/\/assets\/og\.[0-9a-f]{10}\.png$/.test(info.ogImage)) errs.push('og:image missing');
+    if (name === 'five') {
+      if (info.canonical !== 'https://sportbuilds.co/five-a-side/') errs.push('canonical mismatch: ' + info.canonical);
+      if (!/\/five-a-side\/og\.png$/.test(info.ogImage)) errs.push('og:image missing');
+      if (info.robots !== 'noindex, nofollow') errs.push('five-a-side robots is ' + info.robots);
+      if (!info.brandLogo) errs.push('five-a-side header is missing the SVG brand lockup');
+    } else if (!/\/assets\/og\.[0-9a-f]{10}\.png$/.test(info.ogImage)) errs.push('og:image missing');
     if (external.length) errs.push('EXTERNAL REQUESTS: ' + external.join(', '));
     for (const h of info.links) { if (h.startsWith('/')) seenInternal.add(h.split('#')[0] || '/'); else if (/^https?:/.test(h)) externalLinks.add(h); }
     if (name !== '404') await page.screenshot({ path: `${out}/${name}-${vpName}-${tag}.png`, fullPage: true });
@@ -70,14 +76,15 @@ const checkPaths = [...seenInternal, ...assetPaths, '/sitemap.xml', '/robots.txt
 for (const p of checkPaths) { const r = await api.get(base + p); if (r.status() !== 200) problems.push(`broken link ${p} -> ${r.status()}`); }
 const sm = await (await api.get(base + '/sitemap.xml')).text();
 if (/welcome/.test(sm)) problems.push('welcome page must not be in sitemap');
+if (/five-a-side/.test(sm)) problems.push('five-a-side draft must not be in sitemap');
 if (process.env.CHECK_HEADERS === '1') {
-  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/']) {
+  for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/five-a-side/']) {
     const h = (await api.get(base + p)).headers();
     if (!/connect-src https:\/\/app\.kit\.com; form-action 'self' https:\/\/app\.kit\.com;/.test(h['content-security-policy'] ?? '')) problems.push(`${p}: CSP header missing`);
     if (h['x-content-type-options'] !== 'nosniff') problems.push(`${p}: nosniff missing`);
     if (!h['referrer-policy']) problems.push(`${p}: referrer-policy missing`);
-    if (p === '/welcome/' && !/noindex/.test(h['x-robots-tag'] ?? '')) problems.push('/welcome/: X-Robots-Tag noindex missing');
-    if (p !== '/welcome/' && h['x-robots-tag']) problems.push(`${p}: unexpected X-Robots-Tag`);
+    if ((p === '/welcome/' || p === '/five-a-side/') && !/noindex/.test(h['x-robots-tag'] ?? '')) problems.push(`${p}: X-Robots-Tag noindex missing`);
+    if (p !== '/welcome/' && p !== '/five-a-side/' && h['x-robots-tag']) problems.push(`${p}: unexpected X-Robots-Tag`);
   }
   for (const a of assetPaths) { const cc = (await api.get(base + a)).headers()['cache-control'] ?? ''; if (!/max-age=31536000/.test(cc) || !/immutable/.test(cc)) problems.push(`${a}: expected immutable long cache, got "${cc}"`); }
   for (const p of ['/', '/archive/', '/about/', '/privacy/', '/welcome/', '/issues/1-saturday-5k-pace-planner/', '/issues/2-court-night/', '/sitemap.xml', '/llms.txt', '/llms-full.txt']) { const cc = (await api.get(base + p)).headers()['cache-control'] ?? ''; if (!/must-revalidate|no-cache|max-age=0/.test(cc)) problems.push(`${p}: HTML/XML must revalidate, got "${cc}"`); }
@@ -107,6 +114,30 @@ await ctx.close();
   assert.equal(await page.textContent('#subscribe button[type=submit]'), 'Send me the weekly build');
   assert.equal(kitRequests.length, 0, 'nothing is sent to Kit on load or while typing');
   log('form renders and is filled (NOT submitted here; submit behaviour is covered by tools/verify-kit-form.mjs with Kit requests intercepted)');
+  await ctx.close();
+}
+
+// Five-a-side draft: GK tap target, team-size clamp, sitting-out text in the live region.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(base + '/five-a-side/', { waitUntil: 'networkidle' });
+  await page.click('#example');
+  const gk = await page.locator('.gk-label').first().boundingBox();
+  if (!gk || gk.width < 44 || gk.height < 44) problems.push(`five-a-side GK tap target ${gk ? `${gk.width}x${gk.height}` : 'missing'}`);
+  await page.fill('#team-size', '0');
+  await page.locator('#team-size').dispatchEvent('change');
+  if (await page.inputValue('#team-size') !== '1') problems.push('team size 0 was not clamped to 1 in the input');
+  if (!(await page.textContent('#team-size-msg')).includes('Using 1')) problems.push('team size 0 did not show a clamp message');
+  await page.fill('#team-size', '99');
+  await page.locator('#team-size').dispatchEvent('change');
+  if (await page.inputValue('#team-size') !== '11') problems.push('team size 99 was not clamped to 11 in the input');
+  await page.fill('#names', Array.from({ length: 11 }, (_, i) => 'P' + i).join('\n'));
+  await page.fill('#team-size', '5');
+  await page.click('#generate');
+  const live = await page.textContent('#results-live');
+  if (!/sitting out/i.test(live)) problems.push('sitting-out warning missing from aria-live results');
+  log('five-a-side review checks: GK target, team-size clamp, sitting-out live text');
   await ctx.close();
 }
 await browser.close();
