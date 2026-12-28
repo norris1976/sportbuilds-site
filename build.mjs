@@ -14,6 +14,8 @@ const older = builds.slice(1);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const host = (u) => new URL(u).host;
+const toolAddress = (u) => { const url = new URL(u); return url.pathname === '/' ? url.host : url.host + url.pathname; };
+const joinAnd = (items) => items.length <= 1 ? (items[0] ?? '') : items.length === 2 ? `${items[0]} and ${items[1]}` : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 const kitConfigured = C.KIT_FORM_ID && C.KIT_FORM_ID !== 'REPLACE_ME' && /^\d+$/.test(C.KIT_FORM_ID);
 
 // Logo: inline lockup in the header (currentColor), mark tile as the favicon. Both come from docs/logo-options/option-<LOGO_OPTION>*.svg.
@@ -180,7 +182,7 @@ const appLd = (b) => ({
 });
 // FAQ: one source for the visible questions and the FAQPage JSON-LD, so the two always match.
 // a = plain-text answer (used in JSON-LD); html = same answer with links (used on the page).
-const toolList = (link) => byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(host(b.url)) : host(b.url)}; ${link ? `<a href="${esc(b.pagePath)}">issue page</a>` : 'issue page'})`).join(' and ');
+const toolList = (link) => joinAnd(byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(toolAddress(b.url)) : toolAddress(b.url)}; ${link ? `<a href="${esc(b.pagePath)}">issue page</a>` : 'issue page'})`));
 const FAQ = [
   { q: 'What is Sport Builds?',
     a: 'Sport Builds is a free weekly newsletter by Tim Norris. Each week I build a different sports app or tool with AI, put it online, publish the source code and write up how it went, including the parts that went wrong.' },

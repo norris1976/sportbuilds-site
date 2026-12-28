@@ -2,8 +2,6 @@
 
 **Ready for Tim to paste into Kit. Not sent.**
 
-Voice is first person, plain UK English. Nothing here is a subscriber count, a testimonial, or a feature that is not in the tool.
-
 ---
 
 ## Subject line
@@ -12,7 +10,7 @@ Five-a-side teams, without the group-chat argument
 
 ### Preview text
 
-Paste who turned up. Get two balanced sides. Copy them into WhatsApp.
+Paste who turned up. Get balanced sides. Copy them into WhatsApp.
 
 ### Alternatives
 

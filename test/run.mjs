@@ -264,6 +264,10 @@ t('AEO: JSON-LD parses on home (WebSite, Organization, ItemList, FAQPage) and ab
   const faq = home[0]['@graph'].find((n) => n['@type'] === 'FAQPage'); const html = r.read('index.html');
   const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
   for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
+  const toolsFaq = faq.mainEntity.find((q) => q.name === 'Which sports tools has Sport Builds made so far?');
+  assert.match(toolsFaq.acceptedAnswer.text, /Saturday 5K Pace Planner \(issue 1, Running, at 5k\.sportbuilds\.co; issue page\), Court Night \(issue 2, Padel, at court\.sportbuilds\.co; issue page\) and Five-a-side Team Picker \(issue 3, Football, at sportbuilds\.co\/five-a-side\/; issue page\)/);
+  assert.doesNotMatch(toolsFaq.acceptedAnswer.text, / and Court Night .* and Five-a-side/);
+  assert.doesNotMatch(toolsFaq.acceptedAnswer.text, /at sportbuilds\.co;/);
   for (const b of builds) assert.ok(html.includes(`href="${b.pagePath ?? `/issues/${b.issue}-${b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}/`}"`), 'home FAQ or cards link issue page');
   assert.match(html, /href="\/issues\/1-saturday-5k-pace-planner\/">issue page<\/a>/);
   const about = ld('about/index.html'); assert.equal(about.length, 1);
