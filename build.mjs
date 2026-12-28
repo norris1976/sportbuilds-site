@@ -14,6 +14,8 @@ const older = builds.slice(1);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const host = (u) => new URL(u).host;
+const toolAddress = (u) => { const url = new URL(u); return url.pathname === '/' ? url.host : url.host + url.pathname; };
+const joinAnd = (items) => items.length <= 1 ? (items[0] ?? '') : items.length === 2 ? `${items[0]} and ${items[1]}` : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 const kitConfigured = C.KIT_FORM_ID && C.KIT_FORM_ID !== 'REPLACE_ME' && /^\d+$/.test(C.KIT_FORM_ID);
 
 // Logo: inline lockup in the header (currentColor), mark tile as the favicon. Both come from docs/logo-options/option-<LOGO_OPTION>*.svg.
@@ -171,15 +173,16 @@ const personLd = {
   homeLocation: { '@type': 'Place', name: 'Northern Ireland' },
   sameAs: ['https://nozza.co/'],
 };
+const appId = (url) => `${String(url).replace(/\/+$/, '')}/#app`;
 const appLd = (b) => ({
-  '@type': 'WebApplication', '@id': `${b.url}/#app`, name: b.title, url: b.url, description: b.description,
+  '@type': 'WebApplication', '@id': appId(b.url), name: b.title, url: b.url, description: b.description,
   applicationCategory: 'SportsApplication', ...(b.sport ? { genre: b.sport } : {}),
   datePublished: b.date, isAccessibleForFree: true, codeRepository: b.repo,
   author: { '@id': PERSON_ID }, publisher: { '@id': ORG_ID },
 });
 // FAQ: one source for the visible questions and the FAQPage JSON-LD, so the two always match.
 // a = plain-text answer (used in JSON-LD); html = same answer with links (used on the page).
-const toolList = (link) => byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(host(b.url)) : host(b.url)}; ${link ? `<a href="${esc(b.pagePath)}">issue page</a>` : 'issue page'})`).join(' and ');
+const toolList = (link) => joinAnd(byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(toolAddress(b.url)) : toolAddress(b.url)}; ${link ? `<a href="${esc(b.pagePath)}">issue page</a>` : 'issue page'})`));
 const FAQ = [
   { q: 'What is Sport Builds?',
     a: 'Sport Builds is a free weekly newsletter by Tim Norris. Each week I build a different sports app or tool with AI, put it online, publish the source code and write up how it went, including the parts that went wrong.' },
@@ -251,6 +254,25 @@ const ISSUE_NOTES = {
       { q: 'Which sports does Court Night work for?', a: 'It is built for padel, and it also works for tennis, badminton and pickleball.' },
       { q: 'Do I need an account to use Court Night?', a: 'No. Court Night is free, needs no account, and saves the current night on your own device.' },
       { q: 'Where is a Court Night saved?', a: 'The current night (the player names, pairings and scores) is saved in your browser’s local storage on your device. I never receive it. You can remove it with “Clear saved night” in the tool, or by clearing this site’s data in your browser.' },
+    ],
+  },
+  3: {
+    ask: 'What is the Five-a-side Team Picker?',
+    meta: 'Five-a-side Team Picker: a free football tool for balanced small-sided teams, optional ratings and WhatsApp copy. Sport Builds issue 3.',
+    answer: 'The Five-a-side Team Picker is a free football tool that takes the players who turned up and gives you balanced teams for five-a-side or other small-sided football. Ratings from 1 to 5 are optional, keepers are spread across teams where it can, and you can copy the sides into WhatsApp. It is free and needs no login.',
+    built: [
+      'You paste or type the players who turned up, one name per line.',
+      'You can give each person a rating from 1 to 5, and mark the goalkeepers. Leave a rating at 3 if you do not want to rank anyone.',
+      'You choose 2 to 4 teams and a team size. The picker balances the total ratings and spreads keepers one per team where it can.',
+      'Copy for WhatsApp puts a plain-text list on the clipboard, with bib colours such as Bibs and Non-bibs.',
+    ],
+    privacy: 'The Five-a-side Team Picker works in your browser. The last player list, ratings, keeper marks, team count, team size and the shuffle seed are saved in that browser’s local storage on that device only. Nothing is sent to me or to anyone else. You can remove it with Clear saved data. There is no account and no analytics.',
+    access: 'Free to use, with no login. It works in the browser once the page has loaded.',
+    faq: [
+      { q: 'What is the Five-a-side Team Picker?', a: 'The Five-a-side Team Picker is a free football tool that takes the players who turned up and gives you balanced teams for five-a-side or other small-sided football. Ratings from 1 to 5 are optional, keepers are spread across teams where it can, and you can copy the sides into WhatsApp. It is free and needs no login.' },
+      { q: 'Is the Five-a-side Team Picker free?', a: 'Yes. It is free to use, needs no login, and the source code is open on GitHub.' },
+      { q: 'Does the team picker send my player list anywhere?', a: 'No. The last player list, ratings, keeper marks and team settings are saved in that browser’s local storage on that device only. Nothing is sent to me or to anyone else. You can remove it with Clear saved data.' },
+      { q: 'Where is the source code for the team picker?', a: 'The source code is at https://github.com/norris1976/sportbuilds-site/tree/main/apps/five-a-side.' },
     ],
   },
 };
@@ -496,7 +518,7 @@ ${faqBlock(faq, `faq-${b.issue}`)}
         author: { '@type': 'Person', '@id': PERSON_ID, name: 'Tim Norris' },
         publisher: { '@type': 'Organization', '@id': ORG_ID, name: C.SITE_NAME },
         mainEntityOfPage: `${C.SITE_URL}${path}` },
-      { '@type': 'WebApplication', '@id': `${b.url}/#app`, name: b.title, url: b.url, description: b.description,
+      { '@type': 'WebApplication', '@id': appId(b.url), name: b.title, url: b.url, description: b.description,
         applicationCategory: 'SportsApplication', ...(b.sport ? { genre: b.sport } : {}),
         datePublished: b.date, isAccessibleForFree: true, codeRepository: b.repo,
         offers: { '@type': 'Offer', price: 0 },
@@ -509,6 +531,7 @@ ${faqBlock(faq, `faq-${b.issue}`)}
   });
   sitemap.push(path);
 }
+sitemap.push('/five-a-side/');
 
 // ── 404 ─────────────────────────────────────────────────────────────────
 const p404 = layout({
@@ -521,7 +544,7 @@ const p404 = layout({
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync('public', OUT, { recursive: true });
-// Draft Issue 3 tool: served at /five-a-side/ but kept out of the sitemap, llms.txt, home and archive until launch.
+// Issue 3 tool: served at /five-a-side/.
 cpSync('apps/five-a-side', join(OUT, 'five-a-side'), { recursive: true });
 {
   const fasPath = join(OUT, 'five-a-side/index.html');
@@ -537,7 +560,7 @@ for (const [path, html] of Object.entries(pages)) {
 }
 writeFileSync(join(OUT, '404.html'), p404);
 // lastmod per page: the date that page's content last changed (update the entry when you change a page).
-const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28' };
+const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28', '/five-a-side/': '2026-12-28' };
 // Pages that list the builds also move forward when a newer issue is added.
 const LISTS_BUILDS = new Set(['/', '/archive/']);
 const lastmodFor = (p) => {
@@ -634,10 +657,10 @@ writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${C.
   const unhashed = walk(join(OUT, 'assets')).filter((f) => !isStable(f)).filter((f) => !/\.[0-9a-f]{10}\.[a-z0-9]+$/.test(f));
   if (unhashed.length) throw new Error('unfingerprinted assets: ' + unhashed.join(', '));
 }
-// Five-a-side draft assets keep stable names under /five-a-side/ (the page is noindex). HTML still revalidates.
+// Five-a-side assets keep stable names under /five-a-side/. HTML still revalidates.
 {
   const fas = join(OUT, 'five-a-side/index.html');
-  if (!existsSync(fas)) throw new Error('five-a-side draft page missing from output');
+  if (!existsSync(fas)) throw new Error('five-a-side page missing from output');
 }
 // Cloudflare Pages reads _headers. `Cache-Control: no-transform` on /* stops Cloudflare injecting its Web Analytics beacon (the privacy page promises no analytics); Pages merges it with the per-path Cache-Control values. connect-src allows ONLY Kit's form endpoint (used when the visitor presses
 // the subscribe button); nothing else can be fetched. form-action allows only Kit for the no-JavaScript POST.
@@ -647,5 +670,5 @@ const csp = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const IMMUTABLE = 'Cache-Control: public, max-age=31536000, immutable';
 const assetDirs = readdirSync(join(OUT, 'assets')).filter((d) => statSync(join(OUT, 'assets', d)).isDirectory() && !['issue-1', 'issue-2'].includes(d));
 const assetRules = [['/assets/:file', IMMUTABLE], ...assetDirs.map((d) => [`/assets/${d}/*`, IMMUTABLE]), ['/assets/issue-1/*', 'Cache-Control: public, max-age=3600'], ['/assets/issue-2/*', 'Cache-Control: public, max-age=3600']].map(([p, h]) => `${p}\n  ${h}\n\n`).join('');
-writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side\n  X-Robots-Tag: noindex, nofollow\n\n/five-a-side/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
+writeFileSync(join(OUT, '_headers'), `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-transform\n\n/welcome\n  X-Robots-Tag: noindex, nofollow\n\n/welcome/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n\n/five-a-side/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n${assetRules}/\n  Cache-Control: public, max-age=0, must-revalidate\n\n/archive/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/about/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/privacy/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/issues/*\n  Cache-Control: public, max-age=0, must-revalidate\n\n/404.html\n  Cache-Control: public, max-age=0, must-revalidate\n\n/sitemap.xml\n  Cache-Control: public, max-age=0, must-revalidate\n\n/robots.txt\n  Cache-Control: public, max-age=0, must-revalidate\n\n/llms.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n\n/llms-full.txt\n  Cache-Control: public, max-age=0, must-revalidate\n  Content-Type: text/plain; charset=utf-8\n`);
 console.log(`built ${Object.keys(pages).length + 1} pages, ${builds.length} build(s); Kit form ${kitConfigured ? 'CONFIGURED' : 'NOT configured (placeholder)'}`);

@@ -69,5 +69,40 @@
         "alt": "Court Night on a phone showing the setup form with ten invented player names added, a night name and a courts selector."
       }
     }
+  },
+  {
+    "issue": 3,
+    "title": "Five-a-side Team Picker",
+    "description": "Paste who turned up and get balanced teams for five-a-side or other small-sided football. Optional skill ratings, keepers spread across teams, and a WhatsApp copy. Free, no login.",
+    "date": "2026-12-28",
+    "url": "https://sportbuilds.co/five-a-side/",
+    "repo": "https://github.com/norris1976/sportbuilds-site/tree/main/apps/five-a-side",
+    "tags": [
+      "football",
+      "five-a-side",
+      "team picker",
+      "small-sided"
+    ],
+    "sport": "Football",
+    "images": {
+      "desktop": {
+        "src": "/assets/img/five-a-side-desktop.webp",
+        "width": 720,
+        "height": 720,
+        "alt": "The Five-a-side Team Picker on a desktop screen, near-black with gold accents: two example teams, Bibs and Non-bibs, with invented first names, totals and a Copy for WhatsApp button."
+      },
+      "phone": {
+        "src": "/assets/img/five-a-side-phone-result.webp",
+        "width": 480,
+        "height": 923,
+        "alt": "The Five-a-side Team Picker on a phone showing two example teams, Bibs and Non-bibs, with invented first names, totals and a WhatsApp copy button."
+      },
+      "phoneForm": {
+        "src": "/assets/img/five-a-side-phone-form.webp",
+        "width": 480,
+        "height": 923,
+        "alt": "The Five-a-side Team Picker on a phone showing the start of the form, with a box to paste player names and buttons to use the list or try an example."
+      }
+    }
   }
 ]

@@ -3,9 +3,8 @@
 The website for **Sport Builds**, Tim Norris's weekly newsletter where a different sports app is built with AI each week.
 Static, no runtime dependencies, no analytics, no cookies. Built to be hosted on **Cloudflare Pages**.
 
-Pages: Home (`/`), Archive (`/archive/`), issue pages (`/issues/1-saturday-5k-pace-planner/`, `/issues/2-court-night/`, generated from `data/builds.json`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` (plain-text summaries for AI assistants and answer engines, built from `data/builds.json`).
-Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`); this site only links to them.
-Draft (not launched): Issue 3, Five-a-side Team Picker, is built into this repo at `/five-a-side/` (`apps/five-a-side/`). It is `noindex, nofollow`, and it is kept out of the sitemap, `llms.txt`, `llms-full.txt`, the homepage, the archive and the issue pages until launch.
+Pages: Home (`/`), Archive (`/archive/`), issue pages (`/issues/1-saturday-5k-pace-planner/`, `/issues/2-court-night/`, `/issues/3-five-a-side-team-picker/`, generated from `data/builds.json`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` (plain-text summaries for AI assistants and answer engines, built from `data/builds.json`).
+Each week's tool lives on its **own address**: issues 1 and 2 on their own subdomains (issue 1 is `5k.sportbuilds.co`), and issue 3, the Five-a-side Team Picker, at `/five-a-side/` (`apps/five-a-side/`).
 
 ## How it works
 

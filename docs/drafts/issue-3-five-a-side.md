@@ -1,8 +1,6 @@
-# Issue #3 draft: Five-a-side Team Picker
+# Issue #3: Five-a-side Team Picker
 
-**DRAFT – not sent.** Do not paste this into Kit until Tim has read it.
-
-Voice is first person, plain UK English. Nothing here is a subscriber count, a testimonial, or a feature that is not in the tool.
+**Ready for Tim to paste into Kit. Not sent.**
 
 ---
 
@@ -12,7 +10,7 @@ Five-a-side teams, without the group-chat argument
 
 ### Preview text
 
-Paste who turned up. Get two balanced sides. Copy them into WhatsApp.
+Paste who turned up. Get balanced sides. Copy them into WhatsApp.
 
 ### Alternatives
 
@@ -31,9 +29,9 @@ This week's build is a team picker for five-a-side, and for other small-sided fo
 
 I wanted it because picking teams in the WhatsApp group is the slow bit. Someone reads out the names, someone else says the teams are unfair, and then you do it again. The tool is the same job, on the phone you already have in your hand.
 
-It is here, as a draft: https://sportbuilds.co/five-a-side/
+It is here: https://sportbuilds.co/five-a-side/
 
-That address is not launched yet. The page is marked so search engines should leave it alone, and it is not on the Sport Builds homepage or in the archive. I will only put it there once I am happy to share it.
+The write-up is here: https://sportbuilds.co/issues/3-five-a-side-team-picker/
 
 ### What it does
 
@@ -51,28 +49,17 @@ The last list, the ratings, the keeper marks and the team settings are saved in 
 
 I asked for one useful, free, no-login tool for the person who organises the weekly five-a-side, built inside this site because there was no separate repo this week. The brief, condensed:
 
-> Build a Five-a-side Team Picker. Paste or type the players who turned up, one per line. Optionally give each a 1–5 skill rating and mark goalkeepers. Choose the number of teams (2 by default, support 2–4) and the team size. Generate balanced teams: balance the total rating, spread keepers one per team where possible, and randomise ties so reshuffle gives a different fair split. Show each team's total and average rating and the difference between teams. One-tap copy for WhatsApp, plain text, with bib colours such as Bibs and Non-bibs. Remember the last player list on the device in localStorage only, with a clear-data button, and say so in the UI. Mobile-first, accessible, works offline after the page has loaded, no external requests, no trackers. Serve it at https://sportbuilds.co/five-a-side/, with a unique title and description, a canonical URL, an OG image, WebApplication and FAQPage data, and a visible FAQ. Mark the page noindex for now and keep it out of the sitemap, llms.txt, the homepage and the archive until I approve launch. Unit-test the balancer, including a seeded random number generator, keepers, odd numbers, a known rating difference, empty and one-player cases, and HTML-escaping of names.
+> Build a Five-a-side Team Picker. Paste or type the players who turned up, one per line. Optionally give each a 1–5 skill rating and mark goalkeepers. Choose the number of teams (2 by default, support 2–4) and the team size. Generate balanced teams: balance the total rating, spread keepers one per team where possible, and randomise ties so reshuffle gives a different fair split. Show each team's total and average rating and the difference between teams. One-tap copy for WhatsApp, plain text, with bib colours such as Bibs and Non-bibs. Remember the last player list on the device in localStorage only, with a clear-data button, and say so in the UI. Mobile-first, accessible, works offline after the page has loaded, no external requests, no trackers. Serve it at https://sportbuilds.co/five-a-side/, with a unique title and description, a canonical URL, an OG image, WebApplication and FAQPage data, and a visible FAQ. Unit-test the balancer, including a seeded random number generator, keepers, odd numbers, a known rating difference, empty and one-player cases, and HTML-escaping of names.
 
 ### What broke
 
-Not much in the tool itself on the first pass.
+A blank rating was treated as 1. If you left the box empty, the picker quietly counted that player as the weakest on the list. Blank ratings now count as 3, and the page says to leave a rating at 3 if you do not want to rank anyone.
 
-The balancer tests passed the first time I ran them: the same seed gives the same teams, a new seed can reshuffle a tied list, keepers land on different teams when there are enough of them, 11 players into teams of 6 come out 6 and 5, 11 players into teams of 5 leave one sitting out, and a name like `<img src=x onerror=alert(1)>` is escaped on the page.
-
-The scripts that draw the social image and check the site in a browser need Playwright. It was not installed in this environment, so those scripts failed until I installed it locally. I did not add it as a project dependency. The site still has no runtime packages.
-
-A later review found real bugs, and those got fixed:
-
-- A blank rating was treated as 1, because `Number('')` is 0. Blank, missing and invalid ratings now count as 3, and the editor, FAQ and structured data all say to leave a rating at 3.
-- The GK tick box was smaller than a 44px tap target. The label around it is now at least 44 by 44 pixels.
-- A team size of 0 or 99 stayed in the box even though the picker clamped it. The box now shows the clamped size, and a message says so.
-- The draft page header used plain text instead of the same Sport Builds logo as the rest of the site.
-- The sitting-out note sat outside the live results announcement. It is now inside that announcement.
-- The page meta tag and the server header now both say `noindex, nofollow`.
+The GK tick box was also too small to tap easily on a phone. The label around it is now a proper tap target.
 
 ### How to try it
 
-1. Open https://sportbuilds.co/five-a-side/ (once this draft is deployed; it is not live from this file).
+1. Open https://sportbuilds.co/five-a-side/
 2. Paste the names, one per line, or press "Try an example list". The example uses invented first names.
 3. Set ratings and tick GK if you want to.
 4. Leave teams at 2 and team size at 5, or change them.
@@ -81,6 +68,6 @@ A later review found real bugs, and those got fixed:
 
 If you want the list gone from the phone, press Clear saved data.
 
-Reply if you want a different default, or if bib colours are the wrong words for your game. I have not sent this.
+Reply if you want a different default, or if bib colours are the wrong words for your game.
 
 Tim
