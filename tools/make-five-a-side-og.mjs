@@ -13,7 +13,7 @@ p.k{position:relative;margin:0 0 28px;font:500 22px/1 IN,sans-serif;letter-spaci
 h1{position:relative;margin:0;font:800 92px/0.95 BC,sans-serif;text-transform:uppercase;max-width:1000px}
 .hl{background:#f4c430;color:#131311;padding:0 14px}
 p.s{position:relative;margin:34px 0 0;font-size:28px;color:#b9b6ab}</style>
-<p class=k>Sport Builds · Issue 3 draft</p>
+<p class=k>Sport Builds · Issue 3</p>
 <h1>Five-a-side<br><span class=hl>Team Picker</span></h1>
 <p class=s>Paste who turned up. Get balanced teams. sportbuilds.co/five-a-side/</p>`);
 

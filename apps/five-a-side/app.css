@@ -13,7 +13,6 @@
 .fas-body input:focus-visible, .fas-body textarea:focus-visible, .fas-body select:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 2px;
 }
-.draft-note { margin-top: 18px; padding: 10px 12px; border: 2px dashed var(--warn); color: var(--warn); border-radius: 10px; font-size: 14px; font-weight: 600; max-width: 40em; }
 .fas-stack { display: grid; gap: 22px; padding-block: 8px 64px; }
 .fas-form { display: grid; gap: 14px; }
 .fas-form h2, .fas-stack h2 { font-size: clamp(28px, 5vw, 40px); }
