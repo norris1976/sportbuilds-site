@@ -36,6 +36,7 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
       links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
       unlabelled: [...document.querySelectorAll('input:not([type=hidden])')].filter((i) => !i.labels?.length && !i.getAttribute('aria-label')).length,
       smallTargets: [...document.querySelectorAll('a.btn, button, nav a')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 44; }).length,
+      brandLogo: !!document.querySelector('a.brand svg.logo'),
     }));
     if (info.lang !== 'en-GB') errs.push('lang is ' + info.lang);
     if (info.h1 !== 1) errs.push('h1 count ' + info.h1);
@@ -51,6 +52,8 @@ for (const [vpName, vp, mobile] of [['390', { width: 390, height: 844 }, true], 
     if (name === 'five') {
       if (info.canonical !== 'https://sportbuilds.co/five-a-side/') errs.push('canonical mismatch: ' + info.canonical);
       if (!/\/five-a-side\/og\.png$/.test(info.ogImage)) errs.push('og:image missing');
+      if (info.robots !== 'noindex, nofollow') errs.push('five-a-side robots is ' + info.robots);
+      if (!info.brandLogo) errs.push('five-a-side header is missing the SVG brand lockup');
     } else if (!/\/assets\/og\.[0-9a-f]{10}\.png$/.test(info.ogImage)) errs.push('og:image missing');
     if (external.length) errs.push('EXTERNAL REQUESTS: ' + external.join(', '));
     for (const h of info.links) { if (h.startsWith('/')) seenInternal.add(h.split('#')[0] || '/'); else if (/^https?:/.test(h)) externalLinks.add(h); }
@@ -111,6 +114,30 @@ await ctx.close();
   assert.equal(await page.textContent('#subscribe button[type=submit]'), 'Send me the weekly build');
   assert.equal(kitRequests.length, 0, 'nothing is sent to Kit on load or while typing');
   log('form renders and is filled (NOT submitted here; submit behaviour is covered by tools/verify-kit-form.mjs with Kit requests intercepted)');
+  await ctx.close();
+}
+
+// Five-a-side draft: GK tap target, team-size clamp, sitting-out text in the live region.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(base + '/five-a-side/', { waitUntil: 'networkidle' });
+  await page.click('#example');
+  const gk = await page.locator('.gk-label').first().boundingBox();
+  if (!gk || gk.width < 44 || gk.height < 44) problems.push(`five-a-side GK tap target ${gk ? `${gk.width}x${gk.height}` : 'missing'}`);
+  await page.fill('#team-size', '0');
+  await page.locator('#team-size').dispatchEvent('change');
+  if (await page.inputValue('#team-size') !== '1') problems.push('team size 0 was not clamped to 1 in the input');
+  if (!(await page.textContent('#team-size-msg')).includes('Using 1')) problems.push('team size 0 did not show a clamp message');
+  await page.fill('#team-size', '99');
+  await page.locator('#team-size').dispatchEvent('change');
+  if (await page.inputValue('#team-size') !== '11') problems.push('team size 99 was not clamped to 11 in the input');
+  await page.fill('#names', Array.from({ length: 11 }, (_, i) => 'P' + i).join('\n'));
+  await page.fill('#team-size', '5');
+  await page.click('#generate');
+  const live = await page.textContent('#results-live');
+  if (!/sitting out/i.test(live)) problems.push('sitting-out warning missing from aria-live results');
+  log('five-a-side review checks: GK target, team-size clamp, sitting-out live text');
   await ctx.close();
 }
 await browser.close();

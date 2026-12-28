@@ -5,7 +5,7 @@ Static, no runtime dependencies, no analytics, no cookies. Built to be hosted on
 
 Pages: Home (`/`), Archive (`/archive/`), issue pages (`/issues/1-saturday-5k-pace-planner/`, `/issues/2-court-night/`, generated from `data/builds.json`), Welcome (`/welcome/`, noindex, shown after email confirmation), About, Privacy, 404. Also generated: `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` (plain-text summaries for AI assistants and answer engines, built from `data/builds.json`).
 Each week's tool lives on its **own subdomain** (issue 1 is `5k.sportbuilds.co`); this site only links to them.
-Draft (not launched): Issue 3, Five-a-side Team Picker, is built into this repo at `/five-a-side/` (`apps/five-a-side/`). It is `noindex`, and it is kept out of the sitemap, `llms.txt`, `llms-full.txt`, the homepage, the archive and the issue pages until launch.
+Draft (not launched): Issue 3, Five-a-side Team Picker, is built into this repo at `/five-a-side/` (`apps/five-a-side/`). It is `noindex, nofollow`, and it is kept out of the sitemap, `llms.txt`, `llms-full.txt`, the homepage, the archive and the issue pages until launch.
 
 ## How it works
 

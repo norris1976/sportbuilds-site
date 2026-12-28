@@ -195,7 +195,11 @@ t('welcome is noindex and not in the sitemap; others are indexable', () => {
 t('five-a-side draft is built, noindex, canonical, and kept out of sitemap, llms.txt, home and archive', () => {
   const r = buildCopy(() => {});
   const html = r.read('five-a-side/index.html');
-  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(html, /<a class="brand"[^>]*aria-label="Sport Builds, home"><svg[^>]*class="logo"/);
+  assert.match(html, /Leave a rating at 3 if you do not want to rank anyone/);
+  assert.doesNotMatch(html, /leave the rating blank/i);
+  assert.match(readFileSync('apps/five-a-side/app.css', 'utf8'), /\.gk-label \{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/);
   assert.match(html, /<link rel="canonical" href="https:\/\/sportbuilds\.co\/five-a-side\/">/);
   assert.match(html, /Five-a-side Team Picker/);
   assert.match(html, /href="\/#subscribe"/);

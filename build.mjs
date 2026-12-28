@@ -522,6 +522,12 @@ mkdirSync(OUT, { recursive: true });
 cpSync('public', OUT, { recursive: true });
 // Draft Issue 3 tool: served at /five-a-side/ but kept out of the sitemap, llms.txt, home and archive until launch.
 cpSync('apps/five-a-side', join(OUT, 'five-a-side'), { recursive: true });
+{
+  const fasPath = join(OUT, 'five-a-side/index.html');
+  const fasHtml = readFileSync(fasPath, 'utf8');
+  if (!fasHtml.includes('<!--LOGO-->')) throw new Error('five-a-side page is missing the logo placeholder');
+  writeFileSync(fasPath, fasHtml.replace('<!--LOGO-->', logoSvg));
+}
 renameSync(join(OUT, 'apple-touch-icon.png'), join(OUT, 'assets/apple-touch-icon.png'));
 writeFileSync(join(OUT, 'assets/favicon.svg'), readFileSync(`docs/logo-options/option-${C.LOGO_OPTION}-mark.svg`, 'utf8'));
 for (const [path, html] of Object.entries(pages)) {

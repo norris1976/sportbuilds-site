@@ -1,7 +1,7 @@
 // Unit tests for the Five-a-side Team Picker balancing algorithm.
 import assert from 'node:assert/strict';
 import {
-  pickTeams, parsePlayerList, mergePlayers, escapeHtml, formatTeamsHtml, formatWhatsApp, mulberry32, DEFAULT_RATING,
+  pickTeams, parsePlayerList, mergePlayers, escapeHtml, formatTeamsHtml, formatWhatsApp, mulberry32, DEFAULT_RATING, clampRating, clampTeamSize,
 } from '../apps/five-a-side/balance.js';
 
 let passed = 0;
@@ -101,6 +101,35 @@ t('mergePlayers keeps ratings and keeper marks for names that stay', () => {
   const next = mergePlayers(parsePlayerList('Sam\nJordan'), prev);
   assert.equal(next[0].rating, 2); assert.equal(next[0].keeper, false);
   assert.equal(next[1].name, 'Jordan'); assert.equal(next[1].rating, DEFAULT_RATING);
+});
+
+t('blank, null, undefined and NaN ratings count as 3, not 1', () => {
+  assert.equal(clampRating(''), DEFAULT_RATING);
+  assert.equal(clampRating('   '), DEFAULT_RATING);
+  assert.equal(clampRating(null), DEFAULT_RATING);
+  assert.equal(clampRating(undefined), DEFAULT_RATING);
+  assert.equal(clampRating(NaN), DEFAULT_RATING);
+  assert.equal(clampRating('nope'), DEFAULT_RATING);
+  assert.equal(clampRating(0), 1);
+  assert.equal(clampRating(9), 5);
+  const merged = mergePlayers(parsePlayerList('Alex'), [{ name: 'Alex', rating: '', keeper: false }]);
+  assert.equal(merged[0].rating, DEFAULT_RATING);
+  const picked = pickTeams([{ name: 'Alex', rating: '' }, { name: 'Sam', rating: null }], { seed: 1, teamCount: 2, teamSize: 1 });
+  assert.equal(picked.ok, true);
+  assert.ok(picked.teams.every((tm) => tm.members.every((p) => p.rating === DEFAULT_RATING)));
+});
+
+t('team size 0 and 99 clamp to 1 and 11', () => {
+  assert.equal(clampTeamSize(0), 1);
+  assert.equal(clampTeamSize(99), 11);
+  assert.equal(clampTeamSize(''), 5);
+  assert.equal(clampTeamSize(5), 5);
+  const low = pickTeams([P('A'), P('B'), P('C'), P('D')], { teamCount: 2, teamSize: 0, seed: 1 });
+  assert.equal(low.teamSize, 1);
+  assert.equal(low.teams[0].count + low.teams[1].count, 2);
+  const high = pickTeams(Array.from({ length: 12 }, (_, i) => P('P' + i)), { teamCount: 2, teamSize: 99, seed: 1 });
+  assert.equal(high.teamSize, 11);
+  assert.equal(high.teams[0].count + high.teams[1].count, 12);
 });
 
 t('HTML-escaping of player names (no XSS via names)', () => {

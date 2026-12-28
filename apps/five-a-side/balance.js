@@ -32,9 +32,20 @@ export function escapeHtml(s) {
 }
 
 export function clampRating(n) {
+  // Number('') and Number(null) are 0, which would otherwise clamp to 1.
+  if (n === '' || n === null || n === undefined) return DEFAULT_RATING;
+  if (typeof n === 'string' && n.trim() === '') return DEFAULT_RATING;
   const v = Number(n);
   if (!Number.isFinite(v)) return DEFAULT_RATING;
   return Math.min(5, Math.max(1, Math.round(v)));
+}
+
+export function clampTeamSize(n) {
+  if (n === '' || n === null || n === undefined) return 5;
+  if (typeof n === 'string' && n.trim() === '') return 5;
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 5;
+  return Math.min(MAX_TEAM_SIZE, Math.max(MIN_TEAM_SIZE, Math.round(v)));
 }
 
 export function parsePlayerList(text) {
@@ -203,7 +214,7 @@ function withIds(players) {
 
 export function pickTeams(rawPlayers, options = {}) {
   const teamCount = Math.min(MAX_TEAMS, Math.max(MIN_TEAMS, Math.round(Number(options.teamCount) || 2)));
-  const teamSize = Math.min(MAX_TEAM_SIZE, Math.max(MIN_TEAM_SIZE, Math.round(Number(options.teamSize) || 5)));
+  const teamSize = clampTeamSize(options.teamSize);
   const seed = Number.isFinite(Number(options.seed)) ? Number(options.seed) >>> 0 : 1;
   const rng = mulberry32(seed);
   const players = withIds(rawPlayers ?? []);

@@ -1,5 +1,5 @@
 import {
-  STORAGE_KEY, DEFAULT_RATING, parsePlayerList, mergePlayers, pickTeams, formatWhatsApp, clampRating,
+  STORAGE_KEY, DEFAULT_RATING, parsePlayerList, mergePlayers, pickTeams, formatWhatsApp, clampRating, clampTeamSize,
 } from './balance.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +10,6 @@ const form = $('picker');
 const formMsg = $('form-msg');
 const results = $('results');
 const live = $('results-live');
-const warnEl = $('results-warn');
 const cards = $('team-cards');
 const diffLine = $('diff-line');
 const waText = $('wa-text');
@@ -18,6 +17,7 @@ const copyStatus = $('copy-status');
 const clearStatus = $('clear-status');
 const teamCountEl = $('team-count');
 const teamSizeEl = $('team-size');
+const teamSizeMsg = $('team-size-msg');
 const reshuffleBtn = $('reshuffle');
 
 const EXAMPLE = ['Alex', 'Sam', 'Jordan', 'Riley', 'Casey', 'Morgan', 'Jamie', 'Quinn', 'Taylor', 'Avery'].join('\n');
@@ -98,6 +98,22 @@ function renderEditor() {
   });
 }
 
+function applyTeamSize() {
+  const raw = teamSizeEl.value;
+  const clamped = clampTeamSize(raw);
+  const n = Number(raw);
+  const outOfRange = raw === '' || !Number.isFinite(n) || n < 1 || n > 11 || Math.round(n) !== n;
+  teamSizeEl.value = String(clamped);
+  if (outOfRange) {
+    teamSizeMsg.hidden = false;
+    teamSizeMsg.textContent = 'Team size must be from 1 to 11. Using ' + clamped + '.';
+  } else {
+    teamSizeMsg.hidden = true;
+    teamSizeMsg.textContent = '';
+  }
+  return clamped;
+}
+
 function applyNames() {
   const parsed = parsePlayerList(namesEl.value);
   players = mergePlayers(parsed, players);
@@ -118,9 +134,6 @@ function renderResults(result) {
   showMsg(formMsg, '', '');
   results.hidden = false;
   reshuffleBtn.disabled = false;
-  if (result.warning) { warnEl.hidden = false; warnEl.textContent = result.warning; }
-  else { warnEl.hidden = true; warnEl.textContent = ''; }
-
   for (const team of result.teams) {
     const article = document.createElement('article');
     article.className = 'team-card';
@@ -155,15 +168,18 @@ function renderResults(result) {
   diffLine.textContent = 'Difference between teams: ' + result.difference;
   const text = formatWhatsApp(result);
   waText.value = text;
-  live.textContent = result.teams.map((t) => t.label + ': ' + t.members.map((p) => p.name).join(', ')).join('. ') + '. Difference ' + result.difference + '.';
+  live.textContent = result.teams.map((t) => t.label + ': ' + t.members.map((p) => p.name).join(', ')).join('. ')
+    + '. ' + (result.warning ? result.warning + ' ' : '')
+    + 'Difference ' + result.difference + '.';
 }
 
 function runPick(nextSeed) {
   applyNames();
+  const teamSize = applyTeamSize();
   seed = nextSeed;
   lastResult = pickTeams(players, {
     teamCount: Number(teamCountEl.value),
-    teamSize: Number(teamSizeEl.value),
+    teamSize,
     seed,
   });
   renderResults(lastResult);
@@ -184,7 +200,7 @@ $('example').addEventListener('click', () => {
 });
 reshuffleBtn.addEventListener('click', () => runPick((seed + 1) >>> 0 || 1));
 teamCountEl.addEventListener('change', save);
-teamSizeEl.addEventListener('change', save);
+teamSizeEl.addEventListener('change', () => { applyTeamSize(); save(); });
 namesEl.addEventListener('change', applyNames);
 
 $('copy-wa').addEventListener('click', async () => {
@@ -208,6 +224,8 @@ $('clear-data').addEventListener('click', () => {
   lastResult = null;
   teamCountEl.value = '2';
   teamSizeEl.value = '5';
+  teamSizeMsg.hidden = true;
+  teamSizeMsg.textContent = '';
   renderEditor();
   results.hidden = true;
   cards.replaceChildren();
@@ -220,5 +238,6 @@ $('clear-data').addEventListener('click', () => {
 });
 
 load();
+applyTeamSize();
 if (namesEl.value) applyNames();
 else renderEditor();

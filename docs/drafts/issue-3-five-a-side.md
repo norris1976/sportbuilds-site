@@ -17,7 +17,7 @@ Paste who turned up. Get two balanced sides. Copy them into WhatsApp.
 ### Alternatives
 
 - Subject: Who's on bibs tonight
-  Preview: A small team picker for Thursday night five-a-side. Free, no login.
+  Preview: A small team picker for weekly five-a-side. Free, no login.
 - Subject: Issue 3: a team picker for small-sided football
   Preview: Ratings are optional. Keepers are split where it can. The list stays on your phone.
 
@@ -37,7 +37,7 @@ That address is not launched yet. The page is marked so search engines should le
 
 ### What it does
 
-You paste or type the players who turned up, one name per line. You can give each person a rating from 1 to 5, and mark the goalkeepers. If you leave a rating alone it counts as 3, so you do not have to rank anyone.
+You paste or type the players who turned up, one name per line. You can give each person a rating from 1 to 5, and mark the goalkeepers. Leave a rating at 3 if you do not want to rank anyone.
 
 You choose how many teams (2 by default, up to 4) and how many players a team can have. Two teams of five is the usual five-a-side split. If there are more people than places, the extras sit out, and outfield players sit before keepers where that is possible. If the numbers do not divide evenly, one team can have one extra player.
 
@@ -55,16 +55,20 @@ I asked for one useful, free, no-login tool for the person who organises the wee
 
 ### What broke
 
-Not much in the tool itself.
+Not much in the tool itself on the first pass.
 
 The balancer tests passed the first time I ran them: the same seed gives the same teams, a new seed can reshuffle a tied list, keepers land on different teams when there are enough of them, 11 players into teams of 6 come out 6 and 5, 11 players into teams of 5 leave one sitting out, and a name like `<img src=x onerror=alert(1)>` is escaped on the page.
 
-Two things did get in the way, and both were on my side rather than in the picker:
+The scripts that draw the social image and check the site in a browser need Playwright. It was not installed in this environment, so those scripts failed until I installed it locally. I did not add it as a project dependency. The site still has no runtime packages.
 
-- The scripts that draw the social image and check the site in a browser need Playwright. It was not installed in this environment, so those scripts failed until I installed it locally. I did not add it as a project dependency. The site still has no runtime packages.
-- I first marked the page `noindex, nofollow`, copying the welcome page. The brief asked for `noindex`. I changed the meta tag to that. The server header for this path still says `noindex, nofollow`, the same header the welcome page uses.
+A later review found real bugs, and those got fixed:
 
-The first time I asked the local server for the page, nothing answered, because I checked before the process was listening. The next check was fine. That was me being early, not a broken page.
+- A blank rating was treated as 1, because `Number('')` is 0. Blank, missing and invalid ratings now count as 3, and the editor, FAQ and structured data all say to leave a rating at 3.
+- The GK tick box was smaller than a 44px tap target. The label around it is now at least 44 by 44 pixels.
+- A team size of 0 or 99 stayed in the box even though the picker clamped it. The box now shows the clamped size, and a message says so.
+- The draft page header used plain text instead of the same Sport Builds logo as the rest of the site.
+- The sitting-out note sat outside the live results announcement. It is now inside that announcement.
+- The page meta tag and the server header now both say `noindex, nofollow`.
 
 ### How to try it
 

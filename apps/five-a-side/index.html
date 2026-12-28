@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Five-a-side Team Picker: balanced teams for small-sided football</title>
 <meta name="description" content="Paste who turned up and get balanced five-a-side teams. Optional skill ratings, keepers spread across teams, WhatsApp copy. Free, no login.">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://sportbuilds.co/five-a-side/">
 <meta name="theme-color" content="#f5f2ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
@@ -57,7 +57,7 @@
           "name": "How does it balance teams?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each player has a rating from 1 to 5. If you leave the rating blank it counts as 3. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently."
+            "text": "Each player has a rating from 1 to 5. Leave a rating at 3 if you do not want to rank anyone. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently."
           }
         },
         {
@@ -102,7 +102,7 @@
 <a class="skip" href="#main">Skip to the tool</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Sport Builds, home">Sport Builds</a>
+    <a class="brand" href="/" aria-label="Sport Builds, home"><!--LOGO--></a>
     <nav aria-label="Main"><ul>
       <li><a href="/">Home</a></li>
       <li><a href="/#subscribe">Subscribe</a></li>
@@ -134,7 +134,7 @@
 
     <div id="player-editor" hidden>
       <h3>Ratings and keepers</h3>
-      <p class="hint" id="rating-help">Ratings are optional. Leave them at 3 if you do not want to rank anyone. Tick GK for a goalkeeper.</p>
+      <p class="hint" id="rating-help">Ratings are optional. Leave a rating at 3 if you do not want to rank anyone. Tick GK for a goalkeeper.</p>
       <ul id="player-rows" class="player-rows" aria-describedby="rating-help"></ul>
     </div>
 
@@ -147,8 +147,10 @@
         </select>
       </label>
       <label for="team-size">Team size
-        <input id="team-size" name="teamSize" type="number" inputmode="numeric" min="1" max="11" value="5">
+        <input id="team-size" name="teamSize" type="number" inputmode="numeric" min="1" max="11" value="5" aria-describedby="team-size-help">
       </label>
+      <p id="team-size-help" class="hint">Team size must be from 1 to 11. Two teams of five is the usual five-a-side split.</p>
+      <p id="team-size-msg" class="msg error" role="alert" hidden></p>
     </div>
 
     <div id="form-msg" class="msg error" role="alert" hidden></div>
@@ -161,7 +163,6 @@
   <section class="card" id="results" hidden aria-labelledby="results-h">
     <h2 id="results-h">Teams</h2>
     <p id="results-live" class="hint" aria-live="polite"></p>
-    <p id="results-warn" class="hint" hidden></p>
     <div id="team-cards" class="team-grid"></div>
     <p id="diff-line" class="diff-line"></p>
     <div class="fas-actions">
@@ -193,7 +194,7 @@
     <h2 id="faq">About this tool: quick questions</h2>
     <dl class="faq">
       <dt>How does it balance teams?</dt>
-      <dd>Each player has a rating from 1 to 5. If you leave the rating blank it counts as 3. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently.</dd>
+      <dd>Each player has a rating from 1 to 5. Leave a rating at 3 if you do not want to rank anyone. The picker spreads goalkeepers one per team where it can, then swaps players until the team totals are as close as it can make them. Reshuffle keeps a fair split but uses a new random order, so a tied choice can come out differently.</dd>
       <dt>Is my data stored?</dt>
       <dd>The last player list, ratings, keeper marks and team settings are saved in this browser's local storage on this device only, so a refresh does not lose them. Nothing is sent to Sport Builds or anyone else. Use Clear saved data to remove it.</dd>
       <dt>Do I need an account?</dt>
