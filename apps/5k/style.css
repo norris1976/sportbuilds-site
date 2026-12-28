@@ -67,7 +67,6 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:8px 12px
 #form .msg.error { color:#a3201a; border-color:#a3201a; }
 
 /* Sport Builds links, FAQ and footer (SEO/AEO update) */
-.moved-note { margin:10px auto 0; font-size:13px; opacity:.88; }
 .kicker a { color:inherit; text-decoration:none; }
 .kicker a:hover, .kicker a:focus-visible { text-decoration:underline; }
 .faq dl { margin:0; }

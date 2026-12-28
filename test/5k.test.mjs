@@ -150,6 +150,7 @@ test('index.html uses sportbuilds.co/5k/, folder asset paths, FAQ and JSON-LD', 
   assert.match(html, /"@type": "FAQPage"/);
   assert.match(html, /"@type": "WebApplication"/);
   assert.doesNotMatch(html, /5k\.sportbuilds\.co/);
+  assert.doesNotMatch(html, /This tool has moved/);
   assert.doesNotMatch(html, /<script(?![^>]*src=)(?![^>]*type="application\/ld\+json")/);
 });
 

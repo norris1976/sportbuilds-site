@@ -8,7 +8,7 @@ Each week's tool lives in this repo and is served from a sportbuilds.co folder:
 - Saturday 5K Pace Planner: `/5k/` (`apps/5k/`), source also at https://github.com/norris1976/saturday-5k-pace-planner
 - Court Night: `/court-night/` (`apps/court-night/`), source also at https://github.com/norris1976/court-night
 - Five-a-side Team Picker: `/five-a-side/` (`apps/five-a-side/`)
-`/5k/`, `/court-night/` and `/five-a-side/` are indexable and listed in the sitemap. Ready-to-deploy Cloudflare Pages redirect bundles for the old subdomains are in `redirects/5k/` and `redirects/court-night/` (`_redirects` 301s every path to the new folder; query strings are preserved because the destination has no query string of its own).
+`/5k/`, `/court-night/` and `/five-a-side/` are indexable and listed in the sitemap. Ready-to-deploy Cloudflare Pages redirect bundles for the old subdomains are in `redirects/5k/` and `redirects/court-night/` (`_redirects` 301s every path to the new folder; query strings are preserved because the destination has no query string of its own). Each bundle also has a fallback `index.html` whose `/redirect.js` keeps path, query and hash, including Court Night `#s=` snapshot links.
 
 ## How it works
 

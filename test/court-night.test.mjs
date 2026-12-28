@@ -320,6 +320,7 @@ await test('index.html: no inline script, no inline style or style attribute, no
   const urls = [...html.matchAll(/(?:href|src|action)="(https?:[^"]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(urls, ['https://github.com/norris1976/court-night', 'https://nozza.co/', 'https://sportbuilds.co/court-night/']);
   assert.match(html, /<link rel="canonical" href="https:\/\/sportbuilds\.co\/court-night\/">/);
+  assert.doesNotMatch(html, /This tool has moved/);
   assert.match(html, /href="\/court-night\/style\.css"/); assert.match(html, /src="\/court-night\/src\/app\.js"/);
   assert.match(html, /<a href="https:\/\/nozza\.co\/" target="_blank" rel="noopener">Nozza\.co<\/a>/); assert.match(html, /Built by Tim @ /);
   assert.match(html, /<a href="https:\/\/github\.com\/norris1976\/court-night"[^>]*rel="noopener"[^>]*>source on GitHub<\/a>/);

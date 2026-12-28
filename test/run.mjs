@@ -254,13 +254,13 @@ t('5k and court-night are built at their folder URLs, keep FAQ/JSON-LD/OG, and o
   }
   assert.ok(r.read('5k/og.png').length > 1000); assert.ok(r.read('court-night/og.png').length > 1000);
   assert.doesNotMatch(fivek + court, /5k\.sportbuilds\.co|court\.sportbuilds\.co/);
+  assert.doesNotMatch(fivek + court, /This tool has moved/);
   assert.match(r.read('index.html'), /https:\/\/sportbuilds\.co\/5k\//);
   assert.match(r.read('archive/index.html'), /https:\/\/sportbuilds\.co\/court-night\//);
   assert.match(r.read('llms.txt'), /https:\/\/sportbuilds\.co\/5k\//);
   assert.match(r.read('llms-full.txt'), /https:\/\/sportbuilds\.co\/court-night\//);
   assert.doesNotMatch(r.read('index.html') + r.read('archive/index.html') + r.read('llms.txt') + r.read('llms-full.txt') + r.read('privacy/index.html'), /https:\/\/5k\.sportbuilds\.co|https:\/\/court\.sportbuilds\.co/);
-  assert.match(r.read('_headers'), /\n\/5k\/\*\n {2}Cache-Control: public, max-age=0, must-revalidate/);
-  assert.match(r.read('_headers'), /\n\/court-night\/\*\n {2}Cache-Control: public, max-age=0, must-revalidate/);
+  for (const p of ['/5k', '/5k/', '/5k/*', '/court-night', '/court-night/', '/court-night/*']) assert.match(r.read('_headers'), new RegExp('\\n' + p.replace(/[*.\/]/g, '\\$&') + '\\n {2}Cache-Control: public, max-age=0, must-revalidate'));
   const csp = r.read('_headers').match(/Content-Security-Policy: ([^\n]+)/)[1];
   assert.equal(csp, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://app.kit.com; form-action 'self' https://app.kit.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
 });
@@ -270,8 +270,13 @@ t('redirect bundles: Pages _redirects 301 to the new folders, plus a fallback in
   assert.equal(readFileSync('redirects/court-night/_redirects', 'utf8').trim(), '/* https://sportbuilds.co/court-night/:splat 301');
   for (const [dir, dest] of [['5k', 'https://sportbuilds.co/5k/'], ['court-night', 'https://sportbuilds.co/court-night/']]) {
     const html = readFileSync(`redirects/${dir}/index.html`, 'utf8');
+    const js = readFileSync(`redirects/${dir}/redirect.js`, 'utf8');
     assert.match(html, new RegExp(`<link rel="canonical" href="${dest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`));
     assert.match(html, new RegExp(`http-equiv="refresh" content="0; url=${dest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.match(html, /<script src="\/redirect\.js"><\/script>/);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i);
+    assert.match(js, /location\.pathname \+ location\.search \+ location\.hash/);
+    assert.match(js, new RegExp(dest.replace(/\/$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
 });
 

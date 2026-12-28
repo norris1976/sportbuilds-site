@@ -168,8 +168,14 @@ await ctx.close();
   await page.click('#example');
   await page.waitForSelector('#view-night:not([hidden])');
   await page.click('#share-link');
-  await page.waitForFunction(() => (document.getElementById('share-url')?.value || '').includes('#s='));
-  const shareUrl = await page.inputValue('#share-url');
+  const shareField = page.locator('#share-url');
+  await shareField.waitFor({ state: 'visible' });
+  let shareUrl = '';
+  for (let i = 0; i < 40; i++) {
+    shareUrl = await shareField.inputValue();
+    if (shareUrl.includes('#s=')) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   if (!shareUrl.includes('/court-night/#s=')) problems.push('Court Night snapshot link is not on /court-night/: ' + shareUrl);
   const token = shareUrl.split('#s=')[1];
   await page.goto(base + '/court-night/#s=' + token, { waitUntil: 'networkidle' });
