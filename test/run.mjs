@@ -228,6 +228,8 @@ t('AEO: JSON-LD parses on home (WebSite, Organization, ItemList, FAQPage) and ab
   const faq = home[0]['@graph'].find((n) => n['@type'] === 'FAQPage'); const html = r.read('index.html');
   const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
   for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
+  for (const b of builds) assert.ok(html.includes(`href="${b.pagePath ?? `/issues/${b.issue}-${b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}/`}"`), 'home FAQ or cards link issue page');
+  assert.match(html, /href="\/issues\/1-saturday-5k-pace-planner\/">issue page<\/a>/);
   const about = ld('about/index.html'); assert.equal(about.length, 1);
   const at = about[0]['@graph']; assert.ok(at.some((n) => n['@type'] === 'ProfilePage')); assert.ok(at.some((n) => n['@type'] === 'Person' && n.name === 'Tim Norris'));
   for (const p of ['archive/index.html', 'privacy/index.html']) {
@@ -244,7 +246,8 @@ t('freshness: welcome lists every live tool and links the archive; archive and a
   for (const p of ['archive/index.html', 'about/index.html']) assert.match(r.read(p), /class="btn primary" href="\/#subscribe"/, p + ' links /#subscribe');
   assert.match(r.read('index.html'), /id="subscribe"/);
   const sm = r.read('sitemap.xml');
-  for (const p of ['/', '/archive/', '/about/', '/privacy/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-28</lastmod>`), p + ' lastmod');
+  for (const p of ['/', '/archive/', '/about/']) assert.ok(sm.includes(`<loc>https://sportbuilds.co${p}</loc><lastmod>2026-12-28</lastmod>`), p + ' lastmod');
+  assert.ok(sm.includes('<loc>https://sportbuilds.co/privacy/</loc><lastmod>2026-10-26</lastmod>'), 'privacy lastmod stays 2026-10-26');
   assert.doesNotMatch(sm, /welcome|llms/);
 });
 
@@ -270,6 +273,7 @@ t('SEO: issue pages are indexable, unique, linked from home and archive, and car
     const html = r.read(`issues/${slug}/index.html`);
     assert.match(html, /<h1>/);
     assert.match(html, /What is /);
+    if (b.issue === 1) assert.match(html, /age-grading category, a target and a course/);
     assert.ok(html.includes(`href="${b.url}"`), 'issue page links live tool');
     assert.ok(html.includes(`href="${b.repo}"`), 'issue page links repo');
     assert.match(html, /href="\/#subscribe"/);
@@ -281,11 +285,19 @@ t('SEO: issue pages are indexable, unique, linked from home and archive, and car
     const post = ld['@graph'].find((n) => n['@type'] === 'BlogPosting');
     assert.equal(post.datePublished, b.date); assert.equal(post.author.name, 'Tim Norris'); assert.equal(post.publisher.name, 'Sport Builds');
     const app = ld['@graph'].find((n) => n['@type'] === 'WebApplication');
-    assert.equal(app.isAccessibleForFree, true); assert.equal(app.applicationCategory, 'SportsApplication'); assert.equal(app.offers.price, 0);
+    assert.equal(app.isAccessibleForFree, true); assert.equal(app.applicationCategory, 'SportsApplication'); assert.equal(app.offers.price, 0); assert.equal(app.offers.priceCurrency, undefined);
+    assert.match(html, /<a class="btn" href="https:\/\/github\.com\/norris1976\/[^"]+" target="_blank" rel="noopener">Source code on GitHub/);
+    const imgs = [...html.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
+    assert.ok(imgs.length >= 2); assert.doesNotMatch(imgs[0], /loading="lazy"/); assert.match(imgs[1], /loading="lazy"/); assert.match(imgs[1], /width="\d+"/); assert.match(imgs[1], /height="\d+"/);
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
     assert.ok(faq.mainEntity.length >= 2 && faq.mainEntity.length <= 4);
-    const visible = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0].replace(/<[^>]+>/g, '');
+    const faqHtml = html.match(/<dl class="faq">[\s\S]*?<\/dl>/)[0];
+    const visible = faqHtml.replace(/<[^>]+>/g, '');
     for (const q of faq.mainEntity) { assert.ok(visible.includes(q.name), 'visible question: ' + q.name); assert.ok(visible.includes(q.acceptedAnswer.text), 'visible answer: ' + q.name); }
+    if (faqHtml.includes('https://github.com/')) {
+      assert.match(faqHtml, /<a href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener">https:\/\/github\.com\/[^<]+<\/a>/);
+      assert.doesNotMatch(faqHtml, /href="https:\/\/github\.com\/[^"]+\."/);
+    }
   }
 });
 

@@ -179,7 +179,7 @@ const appLd = (b) => ({
 });
 // FAQ: one source for the visible questions and the FAQPage JSON-LD, so the two always match.
 // a = plain-text answer (used in JSON-LD); html = same answer with links (used on the page).
-const toolList = (link) => byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(host(b.url)) : host(b.url)})`).join(' and ');
+const toolList = (link) => byIssue.map((b) => `${link ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>` : b.title} (issue ${b.issue}, ${link ? esc(b.sport ?? 'sport') : (b.sport ?? 'sport')}, at ${link ? esc(host(b.url)) : host(b.url)}; ${link ? `<a href="${esc(b.pagePath)}">issue page</a>` : 'issue page'})`).join(' and ');
 const FAQ = [
   { q: 'What is Sport Builds?',
     a: 'Sport Builds is a free weekly newsletter by Tim Norris. Each week I build a different sports app or tool with AI, put it online, publish the source code and write up how it went, including the parts that went wrong.' },
@@ -220,7 +220,7 @@ const ISSUE_NOTES = {
     meta: 'Saturday 5K Pace Planner: a free running tool for age grade, per-km 5K splits and a shareable result card. Sport Builds issue 1.',
     answer: 'The Saturday 5K Pace Planner is a free running tool that takes your 5K time, age and target and gives you an age-graded percentage, per-km splits for your course and a shareable result card. It works for any 5K, including weekly timed runs.',
     built: [
-      'You enter a 5K time, your age and a target.',
+      'You enter a 5K time, your age, an age-grading category, a target and a course.',
       'It gives an age-graded percentage, per-km splits for your course and a shareable result card.',
       'It works for any 5K, including weekly timed runs.',
       'The tool is free to use, and the source code is on GitHub.',
@@ -269,9 +269,14 @@ const issueNotes = (b) => ISSUE_NOTES[b.issue] ?? {
   ],
 };
 
+const faqAnswerHtml = (f) => f.html ?? esc(f.a).replace(/https:\/\/github\.com\/[^\s<]+/g, (raw) => {
+  const trail = raw.match(/[.,;:!?]+$/)?.[0] ?? '';
+  const u = trail ? raw.slice(0, -trail.length) : raw;
+  return `<a href="${u}" target="_blank" rel="noopener">${u}</a>${trail}`;
+});
 const faqBlock = (faq, headingId) => `<section class="section" aria-labelledby="${headingId}"><div class="wrap">
 <div class="section-head"><div><p class="eyebrow">Quick answers</p><h2 id="${headingId}">Frequently asked questions</h2></div></div>
-<dl class="faq">${faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${f.html ?? esc(f.a)}</dd>`).join('')}</dl>
+<dl class="faq">${faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${faqAnswerHtml(f)}</dd>`).join('')}</dl>
 </div></section>`;
 
 const pages = {};
@@ -460,7 +465,7 @@ for (const b of byIssue) {
   const path = b.pagePath;
   const crumbs = crumbsFor({ name: 'Archive', path: '/archive/' }, { name: b.title, path });
   const shots = b.images ? `<figure class="issue-shots">
-    ${[b.images.desktop, b.images.phone].filter(Boolean).map((im) => `<img src="${esc(im.src)}" width="${im.width}" height="${im.height}" alt="${esc(im.alt)}" decoding="async">`).join('\n    ')}
+    ${[b.images.desktop, b.images.phone].filter(Boolean).map((im, i) => `<img src="${esc(im.src)}" width="${im.width}" height="${im.height}" alt="${esc(im.alt)}"${i === 0 ? '' : ' loading="lazy"'} decoding="async">`).join('\n    ')}
     <figcaption>Screenshots of ${esc(b.title)}, issue ${b.issue}.</figcaption>
   </figure>` : '';
   const faq = notes.faq;
@@ -473,7 +478,7 @@ ${shots}
   <h2 id="built-${b.issue}">What I built</h2>
   <ul>${notes.built.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
   <p>${esc(notes.access)}</p>
-  <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" rel="noopener">Source code on GitHub</a></p>
+  <p class="links"><a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener">Open the tool <span aria-hidden="true">&rarr;</span><span class="sr-only"> (${esc(host(b.url))}, opens in a new tab)</span></a><a class="btn" href="${esc(b.repo)}" target="_blank" rel="noopener">Source code on GitHub <span class="sr-only">(opens in a new tab)</span></a></p>
 </section>
 <section class="card prose" aria-labelledby="privacy-${b.issue}">
   <h2 id="privacy-${b.issue}">Privacy notes</h2>
@@ -493,7 +498,7 @@ ${faqBlock(faq, `faq-${b.issue}`)}
       { '@type': 'WebApplication', '@id': `${b.url}/#app`, name: b.title, url: b.url, description: b.description,
         applicationCategory: 'SportsApplication', ...(b.sport ? { genre: b.sport } : {}),
         datePublished: b.date, isAccessibleForFree: true, codeRepository: b.repo,
-        offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP' },
+        offers: { '@type': 'Offer', price: 0 },
         author: { '@id': PERSON_ID }, publisher: { '@id': ORG_ID } },
       { '@type': 'FAQPage', '@id': `${C.SITE_URL}${path}#faq`, mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
       crumbLd(crumbs),
@@ -523,7 +528,7 @@ for (const [path, html] of Object.entries(pages)) {
 }
 writeFileSync(join(OUT, '404.html'), p404);
 // lastmod per page: the date that page's content last changed (update the entry when you change a page).
-const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-12-28' };
+const PAGE_UPDATED = { '/': '2026-12-28', '/archive/': '2026-12-28', '/about/': '2026-12-28', '/privacy/': '2026-10-26' };
 // Pages that list the builds also move forward when a newer issue is added.
 const LISTS_BUILDS = new Set(['/', '/archive/']);
 const lastmodFor = (p) => {
