@@ -82,7 +82,7 @@ t('contact address is set and the form/contact placeholders are gone; About has 
   const r = buildCopy(() => {});
   assert.match(r.read('about/index.html'), /mailto:hello@sportbuilds\.co/); assert.match(r.read('privacy/index.html'), /mailto:hello@sportbuilds\.co/);
   assert.doesNotMatch(r.read('about/index.html') + r.read('privacy/index.html') + r.read('index.html'), /contact address to be confirmed|paste Kit|Kit form is not connected/);
-  { const ab = r.read('about/index.html'); assert.doesNotMatch(ab, /PLACEHOLDER|placeholder/); assert.match(ab, /I&rsquo;m Tim, a developer from Northern Ireland\. I spent years building software, some of it in the elite sport industry, and now build with AI\./); assert.match(ab, /href="https:\/\/nozza\.co\/" rel="noopener">Nozza\.co<\/a>/); assert.doesNotMatch(ab, /vibe/i); } const pv = r.read('privacy/index.html'); assert.doesNotMatch(pv, /PLACEHOLDER|Placeholder|placeholder/); assert.match(pv, /Last updated: 26 October 2026/);
+  { const ab = r.read('about/index.html'); assert.doesNotMatch(ab, /PLACEHOLDER|placeholder/); assert.match(ab, /I&rsquo;m Tim, a developer from Northern Ireland\. I spent years building software, some of it in the elite sport industry, and now build with AI\./); assert.match(ab, /href="https:\/\/nozza\.co\/" rel="noopener">Nozza\.co<\/a>/); assert.doesNotMatch(ab, /vibe/i); } const pv = r.read('privacy/index.html'); assert.doesNotMatch(pv, /PLACEHOLDER|Placeholder|placeholder/); assert.match(pv, /Last updated: 28 December 2026/); assert.match(pv, /five-a-side tool stores the player list in the browser&rsquo;s localStorage only/); assert.match(pv, /Clear saved data/);
   for (const u of ['https://www.cloudflare.com/privacypolicy/', 'https://kit.com/privacy', 'https://ico.org.uk/make-a-complaint/']) assert.ok(pv.includes(`href="${u}" rel="noopener"`), u);
   assert.doesNotMatch(pv, /vibe/i); assert.match(pv, /no cookies/); assert.match(pv, /Data Privacy Framework/);
 });
@@ -206,9 +206,13 @@ t('five-a-side draft is built, noindex, canonical, and kept out of sitemap, llms
   assert.match(html, /href="\/"/);
   assert.doesNotMatch(r.read('sitemap.xml'), /five-a-side/);
   assert.doesNotMatch(r.read('llms.txt'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('llms-full.txt'), /five-a-side|Five-a-side/);
   assert.doesNotMatch(r.read('index.html'), /five-a-side|Five-a-side/);
   assert.doesNotMatch(r.read('archive/index.html'), /five-a-side|Five-a-side/);
-  assert.match(r.read('_headers'), /\/five-a-side[\s\S]*X-Robots-Tag: noindex/);
+  assert.doesNotMatch(r.read('issues/1-saturday-5k-pace-planner/index.html'), /five-a-side|Five-a-side/);
+  assert.doesNotMatch(r.read('issues/2-court-night/index.html'), /five-a-side|Five-a-side/);
+  assert.match(r.read('_headers'), /\/five-a-side\n {2}X-Robots-Tag: noindex, nofollow/);
+  assert.match(r.read('_headers'), /\/five-a-side\/\*\n {2}X-Robots-Tag: noindex, nofollow/);
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.equal(ld.length, 1);
   const types = ld[0]['@graph'].map((n) => n['@type']);

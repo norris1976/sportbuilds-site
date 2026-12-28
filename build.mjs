@@ -405,7 +405,7 @@ sitemap.push('/about/');
 // ── Privacy ─────────────────────────────────────────────────────────────
 // Real privacy page (first person, plain English). Facts checked on 26 Oct 2026: the built HTML has one same-origin script and no cookies;
 // CSP script-src 'self'; the planner's code has no fetch/XHR/beacon/storage/cookies (connect-src 'none'); Kit's and Cloudflare's policy pages return 200.
-const PRIVACY_UPDATED = '26 October 2026';
+const PRIVACY_UPDATED = '28 December 2026';
 const privacyCrumbs = crumbsFor({ name: 'Privacy', path: '/privacy/' });
 pages['/privacy/'] = layout({
   path: '/privacy/', title: 'Privacy',
@@ -441,6 +441,7 @@ pages['/privacy/'] = layout({
   <ul>
     <li><strong>Saturday 5K Pace Planner</strong> (5k.sportbuilds.co) works entirely in your browser. What you type is not sent to me or to anyone else. It has no analytics, sets no cookies, saves nothing on your device between visits, and loads nothing from other websites.</li>
     <li><strong>Court Night</strong> (court.sportbuilds.co) also works entirely in your browser: what you type is not sent to me or to anyone else, and it has no account, no analytics and no cookies. Unlike the planner, it does save the current night (the player names, pairings and scores) in your browser&rsquo;s local storage on your device, so a refresh does not lose it. I never receive it. You can remove it with &ldquo;Clear saved night&rdquo; in the tool, or by clearing this site&rsquo;s data in your browser.</li>
+    <li>The <strong>five-a-side</strong> tool stores the player list in the browser&rsquo;s localStorage only, and &ldquo;Clear saved data&rdquo; removes it.</li>
     <li>If you press &ldquo;Copy as text&rdquo; the result goes to your clipboard, and &ldquo;Download PNG card&rdquo; saves an image to your device. Both happen only when you press them. In Court Night, &ldquo;Copy snapshot link&rdquo; puts the standings, including the names, inside the link itself; anyone you send the link to can read them.</li>
   </ul>
   <h2>Emailing me</h2>
